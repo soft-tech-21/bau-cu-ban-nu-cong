@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Bỏ phiếu</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<script src="config.js"></script>
+<script src="api.js"></script>
+<style>
+#bangThu{background:#ffd34d;font-weight:600;padding:10px 14px;margin-bottom:12px}
+main{max-width:560px;margin:0 auto;padding:20px 12px 120px}
+.to{background:var(--giay);padding:26px 22px;position:relative}
+.dau{padding-bottom:20px;margin-bottom:20px;border-bottom:2px dashed var(--ke);position:relative}
+/* hai lỗ khuyết ở đường xé của tờ phiếu */
+.dau:before,.dau:after{content:'';position:absolute;bottom:-11px;width:20px;height:20px;border-radius:50%;background:var(--nen)}
+.dau:before{left:-32px}.dau:after{right:-32px}
+h1{font-size:26px;line-height:1.25;font-weight:800;color:var(--muc);text-wrap:balance}
+.dau p{margin-top:8px;white-space:pre-line}
+form{display:grid;gap:16px}
+form input{margin-top:6px;font-size:20px;font-weight:600}
+#ma{letter-spacing:.25em;text-transform:uppercase}
+form .phu{font-weight:400;font-size:14px}
+.ten{font-size:20px;font-weight:800;margin-bottom:4px}
+ul{list-style:none;margin:16px 0 0;padding:0}
+li label{display:grid;grid-template-columns:34px 1fr;gap:12px;align-items:center;padding:13px 4px;border-top:1px solid var(--ke);cursor:pointer;font-weight:500}
+li:last-child label{border-bottom:1px solid var(--ke)}
+li small{display:block;color:var(--phu);font-weight:400;font-size:14px}
+li input{position:absolute;opacity:0;width:1px;height:1px;min-height:0}
+.o{width:32px;height:32px;border:2px solid var(--chu)}
+.o svg{display:block;overflow:visible;width:100%;height:100%;fill:none;stroke:var(--muc);stroke-width:3.4;stroke-linecap:round;stroke-dasharray:40;stroke-dashoffset:40;opacity:0}
+li input:checked+.o svg{stroke-dashoffset:0;opacity:1;transition:stroke-dashoffset .22s}
+li input:checked~span{color:var(--muc);font-weight:600}
+li input:focus-visible+.o{outline:3px solid #f0a500;outline-offset:2px}
+li input:disabled~*{opacity:.45}
+.day{position:fixed;left:0;right:0;bottom:0;background:var(--chu);color:#fff;padding:12px 16px calc(12px + env(safe-area-inset-bottom))}
+.day div{max-width:536px;margin:0 auto;display:flex;justify-content:space-between;align-items:center;gap:12px}
+.day button{background:#fff;color:var(--chu);border-color:#fff}
+.dau-son{display:inline-block;margin:14px 0 18px;padding:8px 18px;border:4px solid var(--son);color:var(--son);font-size:24px;font-weight:800;transform:rotate(-5deg);border-radius:4px}
+.dem{font-size:30px;font-weight:800;font-variant-numeric:tabular-nums;color:var(--muc)}
+dialog{border:0;padding:24px;max-width:460px;width:calc(100% - 24px);color:var(--chu)}
+dialog::backdrop{background:rgba(23,32,63,.6)}
+dialog h2{font-size:21px;margin-bottom:8px}
+dialog ol{padding-left:1.4em;font-weight:600}
+.nut{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;margin-top:12px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+  <p id="bangThu" hidden>Đang chạy thử. Phiếu gửi ở đây không được tính.</p>
+  <div class="to">
+    <div class="dau"><h1 id="tieuDe">Bỏ phiếu</h1><p id="moTa" class="phu"></p><p id="lich"></p></div>
+
+    <form id="fVao">
+      <label>ID nhân viên<input id="id" autocomplete="off" autocapitalize="characters" placeholder="0123" maxlength="10" required></label>
+      <label>Mã bỏ phiếu<input id="ma" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="8" required>
+        <span class="phu">6 ký tự in trên phiếu mã của bạn</span></label>
+      <button class="chinh" id="nutVao">Vào bỏ phiếu</button>
+      <p class="loi" id="loiVao" role="alert"></p>
+    </form>
+
+    <section id="kBau" hidden>
+      <p class="ten"></p><p id="huongDan"></p><p id="baoKieu" class="phu"></p>
+      <ul id="ds"></ul>
+    </section>
+
+    <section id="kCho" hidden>
+      <p class="ten"></p><p class="dau-son" id="son">Đã bỏ phiếu</p>
+      <p id="loiCho"></p><p class="dem" id="dem"></p>
+    </section>
+
+    <section id="kKq" hidden>
+      <p class="ten"></p><p id="tomTat" class="phu" style="margin-bottom:14px"></p><div id="bang"></div>
+    </section>
+  </div>
+</main>
+<div class="day" id="day" hidden><div><span id="daChon" aria-live="polite"></span><button id="nutXem">Xem lại và gửi</button></div></div>
+<dialog id="hop">
+  <h2>Kiểm tra trước khi gửi</h2><p>Bạn chọn <span id="soChon"></span> người:</p><ol id="dsChon"></ol>
+  <p class="phu" style="margin-top:10px">Gửi rồi thì không sửa lại được.</p><p class="loi" id="loiGui" role="alert"></p>
+  <div class="nut"><button id="nutSua">Sửa lại</button><button class="chinh" id="nutGui">Gửi phiếu</button></div>
+</dialog>
+<script>
+var $=function(i){return document.getElementById(i)}, P=null, lech=0, hen=null;
+function gio(ms){return new Date(ms).toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh',hour:'2-digit',minute:'2-digit',day:'2-digit',month:'2-digit',year:'numeric'})}
+function bay(){return Date.now()+lech}
+function hien(k){['fVao','kBau','kCho','kKq'].forEach(function(x){$(x).hidden=x!==k});$('day').hidden=k!=='kBau';
+  [].forEach.call(document.querySelectorAll('.ten'),function(e){e.textContent=P?'Xin chào '+P.ten+' ('+P.id+')':''});window.scrollTo(0,0)}
+function dau(t){lech=t.bayGio-Date.now();$('tieuDe').textContent=t.tieuDe;$('moTa').textContent=t.moTa;
+  $('lich').textContent={chua:'Cuộc bỏ phiếu chưa được mở.',cho:'Mở lúc '+gio(t.batDau)+', kết thúc lúc '+gio(t.ketThuc),mo:'Nhận phiếu đến '+gio(t.ketThuc),dong:'Đã kết thúc lúc '+gio(t.ketThuc)}[t.trangThai];
+  $('nutVao').textContent=t.trangThai==='dong'?'Xem kết quả':'Vào bỏ phiếu'}
+goi('thongTin').then(dau).catch(function(e){$('loiVao').textContent=e});
+$('bangThu').hidden=!THU;(function(i){if(i){$('id').value=i;$('ma').focus()}})(new URLSearchParams(location.search).get('id'));
+
+$('fVao').onsubmit=function(e){e.preventDefault();vao()};
+function vao(){$('nutVao').disabled=true;$('loiVao').textContent='';
+  return goi('dangNhap',$('id').value,$('ma').value).then(function(r){P=r;ve()}).catch(function(e){hien('fVao');$('loiVao').textContent=e}).then(function(){$('nutVao').disabled=false})}
+function ve(){dau(P);
+  if(P.trangThai==='dong')return veKq();
+  if(P.trangThai==='mo'&&!P.daBau){if(P.ungCu.length)return veBau();$('son').hidden=true;$('loiCho').textContent='Chưa có danh sách ứng viên. Báo người phụ trách giúp bạn.';return hien('kCho')}
+  $('son').hidden=!P.daBau;
+  if(P.trangThai==='chua'){$('loiCho').textContent='Cuộc bỏ phiếu chưa được mở. Bạn quay lại sau nhé.';return hien('kCho')}
+  $('loiCho').textContent=P.daBau?'Kết quả hiện ở đây lúc '+gio(P.ketThuc)+'. Còn:':'Chưa tới giờ. Còn:';
+  demNguoc(P.daBau?P.ketThuc:P.batDau);hien('kCho')}
+function demNguoc(den){clearInterval(hen);function chay(){var s=Math.max(0,Math.ceil((den-bay())/1000)),h=Math.floor(s/3600);
+  $('dem').textContent=(h>=24?Math.floor(h/24)+' ngày ':'')+[h%24,Math.floor(s/60)%60,s%60].map(function(x){return('0'+x).slice(-2)}).join(':');
+  if(!s){clearInterval(hen);$('loiCho').textContent='Đang tải, có thể mất vài giây...';setTimeout(vao,500+Math.random()*15000)}}chay();hen=setInterval(chay,1000)}
+function veBau(){
+  $('huongDan').textContent=P.toiThieu===P.toiDa?'Chọn đúng '+P.toiDa+' người.':'Chọn từ '+P.toiThieu+' đến '+P.toiDa+' người.';
+  $('baoKieu').textContent=P.kieu==='ten'?'Phiếu này có ghi tên: ban tổ chức xem được bạn chọn ai.':'Phiếu kín: hệ thống không lưu tên bạn cùng với lựa chọn.';
+  $('ds').innerHTML='';P.ungCu.forEach(function(u){var li=document.createElement('li');
+    li.innerHTML='<label><input type="checkbox"><i class="o"><svg viewBox="0 0 32 32"><path d="M6 17l8 9L29 1"/></svg></i><span></span></label>';
+    li.querySelector('input').value=u.id;var s=li.querySelector('span');s.textContent=u.ten;
+    var m=document.createElement('small');m.textContent='ID '+u.id+(u.gt?'. '+u.gt:'');s.appendChild(m);$('ds').appendChild(li)});
+  $('ds').onchange=dem;dem();hien('kBau')}
+function chon(){return[].map.call(document.querySelectorAll('#ds input:checked'),function(i){return i.value})}
+function dem(){var n=chon().length;$('daChon').textContent='Đã chọn '+n+'/'+P.toiDa;$('nutXem').disabled=n<P.toiThieu;
+  [].forEach.call(document.querySelectorAll('#ds input'),function(i){i.disabled=!i.checked&&n>=P.toiDa})}
+$('nutXem').onclick=function(){var c=chon();$('soChon').textContent=c.length;$('dsChon').innerHTML='';$('loiGui').textContent='';
+  P.ungCu.forEach(function(u){if(c.indexOf(u.id)>-1){var l=document.createElement('li');l.textContent=u.ten+' ('+u.id+')';$('dsChon').appendChild(l)}});$('hop').showModal()};
+$('nutSua').onclick=function(){$('hop').close()};
+$('hop').oncancel=function(e){if($('nutGui').disabled)e.preventDefault()};
+$('nutGui').onclick=function(){$('nutGui').disabled=$('nutSua').disabled=true;$('nutGui').textContent='Đang gửi...';$('loiGui').textContent='';
+  guiPhieuChac(THU,$('id').value,$('ma').value,chon()).then(function(r){P.daBau=true;P.bayGio=r.bayGio;P.ketThuc=r.ketThuc;$('hop').close();ve()})
+  .catch(function(e){if(/đã bỏ phiếu rồi|hết giờ/.test(e.chu)){$('hop').close();return vao()}$('loiGui').textContent=e.chu||String(e)}).then(function(){$('nutGui').disabled=$('nutSua').disabled=false;$('nutGui').textContent='Gửi phiếu'})};
+function veKq(){var k=P.ketQua;$('tomTat').textContent='Kết quả từ '+k.tongPhieu+' phiếu. Tỷ lệ tính trên tổng số phiếu.';$('bang').innerHTML='';
+  k.ds.forEach(function(u){var p=k.tongPhieu?u.phieu/k.tongPhieu*100:0,d=document.createElement('div');d.className='hang';
+    d.innerHTML='<b></b><span></span><b></b><div class="thanh"><i></i></div>';var c=d.children;c[0].textContent=u.hang;c[1].textContent=u.ten;
+    c[2].textContent=u.phieu+' phiếu, '+p.toFixed(1).replace('.',',')+'%';c[3].firstChild.style.width=p+'%';$('bang').appendChild(d)});hien('kKq')}
+</script>
+</body>
+</html>
