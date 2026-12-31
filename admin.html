@@ -13,8 +13,8 @@
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
 <style>
-#vao{max-width:380px;margin:12vh auto;background:#fff;padding:28px;display:grid;gap:14px}
-#vao h1{font-size:24px;color:var(--muc)}
+.khung{max-width:380px;margin:12vh auto;background:#fff;padding:28px;display:grid;gap:14px}
+.khung h1{font-size:24px;color:var(--muc)}
 #app{max-width:1060px;margin:0 auto;padding:20px 16px 60px}
 .tren{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap;margin-bottom:18px}
 .tren h1{font-size:26px;line-height:1.25;color:var(--muc)}
@@ -47,7 +47,7 @@ dialog form{display:grid;gap:14px}
 #in{display:none}
 @media print{
   @page{size:A4;margin:8mm}
-  body{background:#fff}#app,#vao,#tb,dialog{display:none!important}
+  body{background:#fff}.khung,#app,#tb,dialog{display:none!important}
   #in{display:block}#in section{display:grid;grid-template-columns:1fr 1fr;align-content:start;break-after:page}#in section:last-child{break-after:auto}#in h2{grid-column:1/3;height:9mm;font-size:14pt;line-height:8mm}
   .phieu{border:1px dashed #777;height:44mm;padding:3.5mm;display:grid;grid-template-columns:1fr 30mm;gap:3mm;break-inside:avoid;font-size:9.5pt;line-height:1.35;color:#000;overflow:hidden}
   .phieu h3{font-size:10pt;margin-bottom:1mm}.phieu .t{font-weight:600;font-size:11pt}.phieu .m{font-size:19pt;font-weight:800;letter-spacing:.1em}
@@ -56,13 +56,17 @@ dialog form{display:grid;gap:14px}
 </style>
 </head>
 <body>
-<form id="vao"><h1>Quản trị bỏ phiếu</h1><label>Mật khẩu<input type="password" id="mk" style="margin-top:6px" autocomplete="current-password" required></label>
-  <button class="chinh">Đăng nhập</button><p class="loi" id="loiMk" role="alert"></p></form>
+<form id="vao" class="khung"><h1>Quản trị bỏ phiếu</h1><label>Email quản trị<input type="email" id="emailQt" style="margin-top:6px" autocomplete="email" required></label>
+  <button class="chinh">Gửi mã đăng nhập</button><p class="loi" id="loiMk" role="alert"></p></form>
+<form id="fMa" class="khung" hidden><h1>Nhập mã trong email</h1><p>Mã 6 số đã gửi tới <b id="emailMa"></b>. Không thấy thì xem cả mục Thư rác.</p>
+  <label>Mã đăng nhập<input id="maEmail" inputmode="numeric" autocomplete="one-time-code" maxlength="7" style="margin-top:6px;font-size:22px;font-weight:600;letter-spacing:.2em" required></label>
+  <button class="chinh">Đăng nhập</button><button type="button" id="quayLai">Quay lại</button><p class="loi" id="loiMa" role="alert"></p></form>
+<p id="doi" class="khung" hidden>Đang mở lại phiên đăng nhập trước...</p>
 
 <div id="app" hidden>
   <p id="cu" hidden></p>
   <div class="tren"><div><h1 id="tieuDe"></h1><p id="tt"></p></div>
-    <div class="link"><input id="link" readonly aria-label="Link bỏ phiếu"><button id="chepLink">Chép link</button><button id="taiLai">Tải lại</button></div></div>
+    <div class="link"><input id="link" readonly aria-label="Link bỏ phiếu"><button id="chepLink">Chép link</button><button id="taiLai">Tải lại</button><button id="thoat">Đăng xuất</button></div></div>
   <nav role="tablist"></nav>
 
   <section class="o-tab" data-t="Cài đặt">
@@ -121,10 +125,10 @@ dialog form{display:grid;gap:14px}
 <script>
 THU=false;
 var LINK=new URL('./',location.href.split('?')[0]).href;
-var $=function(i){return document.getElementById(i)},D=null,T='',UC=[],tab=0,ban=false,henTb,PHIEN_BAN=4,BAN_CU='Apps Script đang chạy bản cũ. Dán Code.gs mới, rồi vào Triển khai > Quản lý các bản triển khai > Sửa > Phiên bản mới > Triển khai. Sau đó bấm Tải lại.';
+var $=function(i){return document.getElementById(i)},D=null,T='',UC=[],tab=0,ban=false,henTb,PHIEN_BAN=6,BAN_CU='Apps Script đang chạy bản cũ. Dán Code.gs mới, rồi vào Triển khai > Quản lý các bản triển khai > Sửa > Phiên bản mới > Triển khai. Sau đó bấm Tải lại.';
 try{T=sessionStorage.getItem('qt')||''}catch(e){}
 function bao(s,sai){var t=$('tb');t.textContent=s;t.className=sai?'sai':'';t.hidden=false;clearTimeout(henTb);henTb=setTimeout(function(){t.hidden=true},sai?7000:3000)}
-function loi(e){if(/^Yêu cầu không hợp lệ/.test(e))e=BAN_CU;if(/HET_PHIEN/.test(e)){T='';$('app').hidden=true;$('vao').hidden=false;$('loiMk').textContent='Phiên đã hết. Đăng nhập lại.'}else bao(e,1)}
+function loi(e){if(/^Yêu cầu không hợp lệ/.test(e))e=BAN_CU;if(/HET_PHIEN/.test(e))ra('Phiên đã hết. Đăng nhập lại.');else bao(e,1)}
 /* gọi hàm quản trị trả về dữ liệu mới rồi vẽ lại */
 function lam(xong,ten){if(ban)return Promise.resolve(false);ban=true;document.body.style.cursor='progress';bao('Đang xử lý...');
   var a=[ten,T].concat([].slice.call(arguments,2));
@@ -143,9 +147,20 @@ function oGio(ms){return ms?new Date(ms+7*36e5).toISOString().slice(0,16):''}
 function kd(s){return s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/gi,'d').toLowerCase()}
 function khop(u,q){return!q||kd(u.ten+' '+u.id).indexOf(kd(q.trim()))>-1}
 
-$('vao').onsubmit=function(e){e.preventDefault();$('loiMk').textContent='Đang kiểm tra...';goi('qtDangNhap',$('mk').value).then(function(t){T=t;$('mk').value='';try{sessionStorage.setItem('qt',t)}catch(e){}return mo()}).catch(function(e){$('loiMk').textContent=e})};
-function mo(){return goi('qtTai',T).then(function(d){$('loiMk').textContent='';nhan(d);$('vao').hidden=true;$('app').hidden=false})}
-if(T)mo().catch(loi);
+/* mỗi lúc chỉ hiện một màn hình */
+function man(k){['vao','fMa','doi','app'].forEach(function(x){$(x).hidden=x!==k})}
+function ra(s){T='';try{sessionStorage.removeItem('qt')}catch(e){}man('vao');$('loiMk').textContent=s||'';if($('hNv').open)$('hNv').close()}
+var CHO='';
+function khoaNut(f,k){f.querySelector('button.chinh').disabled=k}
+$('vao').onsubmit=function(e){e.preventDefault();var f=this;khoaNut(f,true);$('loiMk').textContent='Đang gửi mã...';
+  goi('qtGuiMa',$('emailQt').value).then(function(r){CHO=r.cho;$('loiMk').textContent=$('loiMa').textContent='';$('emailMa').textContent=r.email;$('maEmail').value='';man('fMa');$('maEmail').focus()})
+  .catch(function(e){$('loiMk').textContent=/^Yêu cầu không hợp lệ/.test(e)?BAN_CU:e}).then(function(){khoaNut(f,false)})};
+$('fMa').onsubmit=function(e){e.preventDefault();var f=this;khoaNut(f,true);$('loiMa').textContent='Đang kiểm tra...';
+  goi('qtXacNhan',CHO,$('maEmail').value).then(function(t){T=t;try{sessionStorage.setItem('qt',t)}catch(e){}return mo()}).catch(function(e){if(T)ra(e);else $('loiMa').textContent=e}).then(function(){khoaNut(f,false)})};
+$('quayLai').onclick=function(){ra()};
+$('thoat').onclick=function(){var t=T;ra('Đã đăng xuất.');goi('qtThoat',t).catch(function(){})};
+function mo(){return goi('qtTai',T).then(function(d){$('loiMk').textContent='';nhan(d);man('app')})}
+if(T){man('doi');mo().catch(function(e){ra(/HET_PHIEN/.test(e)?'Phiên đã hết. Đăng nhập lại.':e)})}
 
 var cacTab=document.querySelectorAll('.o-tab');
 [].forEach.call(cacTab,function(s,i){var b=document.createElement('button');b.textContent=s.dataset.t;b.setAttribute('role','tab');b.onclick=function(){tab=i;chuyen()};document.querySelector('nav').appendChild(b)});
