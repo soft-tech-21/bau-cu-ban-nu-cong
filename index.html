@@ -21,6 +21,8 @@ main{max-width:560px;margin:0 auto;padding:20px 12px 120px}
 h1{font-size:26px;line-height:1.25;font-weight:800;color:var(--muc);text-wrap:balance}
 .dau p{margin-top:8px;white-space:pre-line}
 #lich{display:grid;grid-template-columns:auto 1fr;gap:4px 16px;margin:14px 0 0}#lich dt{color:var(--phu)}#lich dd{margin:0;font-weight:600;font-variant-numeric:tabular-nums}
+#quyDinh{margin-bottom:22px;padding-bottom:18px;border-bottom:1px solid var(--ke)}#quyDinh h2{font-size:17px;margin-bottom:6px}#quyDinh ul{list-style:disc;margin:0;padding-left:1.2em;font-size:15px}#quyDinh li{margin-top:5px}
+#kCho:not([hidden])~#quyDinh{margin-top:22px;padding-top:18px;border-top:1px solid var(--ke);border-bottom:0;padding-bottom:0;margin-bottom:0}
 form{display:grid;gap:16px}
 form input{margin-top:6px;font-size:20px;font-weight:600}
 #ma{letter-spacing:.25em;text-transform:uppercase}
@@ -57,6 +59,14 @@ dialog ol{padding-left:1.4em;font-weight:600}
   <div class="to">
     <div class="dau"><h1 id="tieuDe">Bỏ phiếu</h1><p id="moTa" class="phu"></p><dl id="lich" hidden><dt>Bắt đầu</dt><dd id="gBd"></dd><dt>Kết thúc</dt><dd id="gKt"></dd></dl><p id="tt">Đang tải giờ bỏ phiếu...</p></div>
 
+    <section id="quyDinh"><h2>Quy định bỏ phiếu</h2><ul>
+      <li>Mỗi người bầu một lần, gửi rồi không sửa được.</li>
+      <li id="qdKin">Người bỏ phiếu khác không thấy anh chị chọn ai, ban tổ chức xem được.</li>
+      <li>Kết quả hiện trên trang sau khi hết giờ.</li>
+      <li>Anh chị giữ kín mã và giữ phiếu đến khi có thông báo kết quả cuối cùng, vì nếu hòa phiếu sẽ bầu lần 2 bằng chính mã này.</li>
+      <li>Mất phiếu thì báo người phụ trách để được cấp mã mới.</li>
+    </ul></section>
+
     <form id="fVao">
       <label>ID nhân viên<input id="id" autocomplete="off" autocapitalize="characters" placeholder="0123" maxlength="10" required></label>
       <label>Mã bỏ phiếu<input id="ma" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="8" required>
@@ -66,7 +76,7 @@ dialog ol{padding-left:1.4em;font-weight:600}
     </form>
 
     <section id="kBau" hidden>
-      <p class="ten"></p><p id="huongDan"></p><p id="baoKieu" class="phu"></p>
+      <p class="ten"></p><p id="huongDan"></p>
       <ul id="ds"></ul>
     </section>
 
@@ -92,7 +102,7 @@ var $=function(i){return document.getElementById(i)}, P=null, lech=0, hen=null;
 /* luôn là giờ Việt Nam, kiểu 24 giờ */
 function gio(ms){var s=new Date(ms+7*36e5).toISOString();return s.slice(11,16)+' ngày '+s.slice(8,10)+'/'+s.slice(5,7)+'/'+s.slice(0,4)}
 function bay(){return Date.now()+lech}
-function hien(k){['fVao','kBau','kCho','kKq'].forEach(function(x){$(x).hidden=x!==k});$('day').hidden=k!=='kBau';$('nutThoat').hidden=k==='fVao';
+function hien(k){['fVao','kBau','kCho','kKq'].forEach(function(x){$(x).hidden=x!==k});$('day').hidden=k!=='kBau';$('nutThoat').hidden=k==='fVao';$('quyDinh').hidden=k==='kKq';/* bầu xong thì dấu xác nhận lên trước, quy định xuống dưới */$(k==='kCho'?'nutThoat':'fVao').before($('quyDinh'));if(P&&P.kieu==='kin')$('qdKin').textContent='Phiếu kín: hệ thống không lưu tên anh chị cùng với lựa chọn.';
   [].forEach.call(document.querySelectorAll('.ten'),function(e){e.textContent=P?'Xin chào '+P.ten+' ('+P.id+')':''});window.scrollTo(0,0)}
 function dau(t){lech=t.bayGio-Date.now();$('tieuDe').textContent=t.tieuDe;$('moTa').textContent=t.moTa;
   $('lich').hidden=!t.batDau||!t.ketThuc;$('gBd').textContent=t.batDau?gio(t.batDau):'';$('gKt').textContent=t.ketThuc?gio(t.ketThuc):'';
@@ -129,7 +139,6 @@ function demNguoc(den){clearInterval(hen);function chay(){var s=Math.max(0,Math.
   if(!s){clearInterval(hen);$('loiCho').textContent='Đang tải, có thể mất vài giây...';setTimeout(vao,500+Math.random()*15000)}}chay();hen=setInterval(chay,1000)}
 function veBau(){
   $('huongDan').textContent=P.toiThieu===P.toiDa?'Chọn đúng '+P.toiDa+' người.':'Chọn từ '+P.toiThieu+' đến '+P.toiDa+' người.';
-  $('baoKieu').textContent=P.kieu==='ten'?'Người bỏ phiếu khác không thấy bạn chọn ai. Ban tổ chức xem được.':'Phiếu kín: hệ thống không lưu tên bạn cùng với lựa chọn.';
   $('ds').innerHTML='';P.ungCu.forEach(function(u){var li=document.createElement('li');
     li.innerHTML='<label><input type="checkbox"><i class="o"><svg viewBox="0 0 32 32"><path d="M6 17l8 9L29 1"/></svg></i><span></span></label>';
     li.querySelector('input').value=u.id;var s=li.querySelector('span');s.textContent=u.ten;
