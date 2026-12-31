@@ -101,6 +101,9 @@ dialog form{display:grid;gap:14px}
 
   <section class="o-tab" data-t="Kết quả">
     <div class="cong-cu"><button class="chinh" id="xuat">Tải file Excel</button><span id="tienDo"></span></div><div id="kq"></div>
+    <div class="vung" id="lan2" hidden><h2>Bầu lần sau</h2><p id="lan2Hoa"></p>
+      <p class="phu">Chọn ứng viên vào lần sau. Mã đã phát vẫn dùng được, không phải in lại. Kết quả lần này được chép sang một tab riêng trong Google Sheet.</p>
+      <div id="lan2Ds" style="margin:12px 0"></div><button class="chinh" id="nutLan2">Tạo lần bầu sau</button></div>
   </section>
 
   <section class="o-tab" data-t="Chạy thử">
@@ -126,7 +129,7 @@ dialog form{display:grid;gap:14px}
 <script>
 THU=false;
 var LINK=new URL('./',location.href.split('?')[0]).href;
-var $=function(i){return document.getElementById(i)},D=null,T='',UC=[],tab=0,ban=false,henTb,PHIEN_BAN=6,BAN_CU='Apps Script đang chạy bản cũ. Dán Code.gs mới, rồi vào Triển khai > Quản lý các bản triển khai > Sửa > Phiên bản mới > Triển khai. Sau đó bấm Tải lại.';
+var $=function(i){return document.getElementById(i)},D=null,T='',UC=[],tab=0,ban=false,henTb,PHIEN_BAN=7,BAN_CU='Apps Script đang chạy bản cũ. Dán Code.gs mới, rồi vào Triển khai > Quản lý các bản triển khai > Sửa > Phiên bản mới > Triển khai. Sau đó bấm Tải lại.';
 try{T=sessionStorage.getItem('qt')||''}catch(e){}
 function bao(s,sai){var t=$('tb');t.textContent=s;t.className=sai?'sai':'';t.hidden=false;clearTimeout(henTb);henTb=setTimeout(function(){t.hidden=true},sai?7000:3000)}
 function loi(e){if(/^Yêu cầu không hợp lệ/.test(e))e=BAN_CU;if(/HET_PHIEN/.test(e))ra('Phiên đã hết. Đăng nhập lại.');else bao(e,1)}
@@ -268,7 +271,12 @@ $('ketThu').onclick=function(){if(dangThu)return;qt('thuDong').then(function(r){
 $('xoaThu').onclick=function(){if(dangThu)return;qt('thuXoa').then(function(){$('tkThu').innerHTML=$('kqThu').innerHTML='';bao('Đã xóa dữ liệu thử')}).catch(loi)};
 
 /* Kết quả */
-function veKq(){var bau=D.ds.filter(function(u){return u.bau}).length;$('tienDo').textContent=bau+'/'+D.ds.length+' người đã bầu ('+(D.ds.length?Math.round(bau/D.ds.length*100):0)+'%)';var k=$('kq');k.innerHTML='';
+function veLan2(){var co=D.trangThai==='dong'&&D.ketQua&&D.ketQua.tongPhieu>0&&D.ketQua.ds.length>1,h=$('lan2Ds');$('lan2').hidden=!co;h.innerHTML='';if(!co)return;
+  var dau=D.ketQua.ds.filter(function(u){return u.hang===1}),hoa=dau.length>1;$('lan2Hoa').textContent=hoa?dau.length+' ứng viên đang hòa ở hạng 1 với '+dau[0].phieu+' phiếu.':'';$('lan2Hoa').style.fontWeight=600;
+  D.ketQua.ds.forEach(function(u){var l=document.createElement('label'),i=document.createElement('input');i.type='checkbox';i.value=u.id;i.checked=hoa&&u.hang===1;l.style.cssText='display:flex;gap:10px;align-items:center;padding:6px 0;font-weight:500';l.appendChild(i);l.appendChild(document.createTextNode(u.ten+' ('+u.id+'), '+u.phieu+' phiếu'));h.appendChild(l)})}
+$('nutLan2').onclick=function(){var ids=[].map.call(document.querySelectorAll('#lan2Ds input:checked'),function(i){return i.value});if(ids.length<2)return bao('Chọn ít nhất 2 ứng viên.',1);
+  if(confirm('Tạo lần bầu sau với '+ids.length+' ứng viên? Mọi người sẽ bầu lại từ đầu và không còn xem được kết quả lần này trên trang. Bạn nên tải file Excel trước.'))lam('Đã tạo lần bầu sau. Đặt giờ mới rồi bấm Lưu cài đặt.','qtLanSau',ids).then(function(k){if(k){tab=0;chuyen();window.scrollTo(0,0)}})};
+function veKq(){veLan2();var bau=D.ds.filter(function(u){return u.bau}).length;$('tienDo').textContent=bau+'/'+D.ds.length+' người đã bầu ('+(D.ds.length?Math.round(bau/D.ds.length*100):0)+'%)';var k=$('kq');k.innerHTML='';
   if(!D.ketQua){k.textContent='Kết quả hiện và tải được sau khi hết giờ bỏ phiếu.';return}
   if(D.ketQua.tongPhieu!==bau){var w=document.createElement('p');w.className='loi';w.textContent='Có '+D.ketQua.tongPhieu+' phiếu nhưng '+bau+' người đã bầu. Kiểm tra xem Sheet có bị sửa tay không.';k.appendChild(w)}
   veBang(k,D.ketQua,D.phieu,D.caiDat.kieu)}

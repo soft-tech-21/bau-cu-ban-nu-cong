@@ -113,7 +113,7 @@ function vao(){if(dangVao)return Promise.resolve();dangVao=true;clearTimeout(thu
     luu(null);P=null;clearInterval(hen);hien('fVao');$('loiVao').textContent=e}).then(function(){$('nutVao').disabled=false;dangVao=false})}
 $('nutThoat').onclick=function(){luot++;luu(null);P=null;clearInterval(hen);clearTimeout(thuLai);$('ds').innerHTML='';$('ma').value='';$('loiVao').textContent='';hien('fVao')};
 /* Admin có thể kết thúc sớm hoặc gia hạn, nên lúc chờ thì thỉnh thoảng hỏi lại giờ, và hỏi ngay khi mở lại màn hình. */
-function hoiGio(){if(!P||$('kCho').hidden||dangVao||document.hidden||Date.now()-lanXem<20000)return;lanXem=Date.now();
+function hoiGio(){if(!P||($('kCho').hidden&&$('kKq').hidden)||dangVao||document.hidden||Date.now()-lanXem<20000)return;lanXem=Date.now();
   goi('thongTin').then(function(t){if(P&&(t.trangThai!==P.trangThai||t.ketThuc!==P.ketThuc||t.batDau!==P.batDau))vao()}).catch(function(){})}
 document.addEventListener('visibilitychange',hoiGio);setInterval(hoiGio,150000+Math.random()*60000);
 (function(){var l=daLuu(),i=new URLSearchParams(location.search).get('id');if(!l||(i&&i!==l.id))return;$('id').value=l.id;$('ma').value=l.ma;$('loiCho').textContent='Đang tải...';$('son').hidden=true;hien('kCho');vao()})();
