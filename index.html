@@ -86,7 +86,8 @@ dialog ol{padding-left:1.4em;font-weight:600}
 </dialog>
 <script>
 var $=function(i){return document.getElementById(i)}, P=null, lech=0, hen=null;
-function gio(ms){return new Date(ms).toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh',hour:'2-digit',minute:'2-digit',day:'2-digit',month:'2-digit',year:'numeric'})}
+/* luôn là giờ Việt Nam, kiểu 24 giờ */
+function gio(ms){var s=new Date(ms+7*36e5).toISOString();return s.slice(11,16)+' ngày '+s.slice(8,10)+'/'+s.slice(5,7)+'/'+s.slice(0,4)}
 function bay(){return Date.now()+lech}
 function hien(k){['fVao','kBau','kCho','kKq'].forEach(function(x){$(x).hidden=x!==k});$('day').hidden=k!=='kBau';
   [].forEach.call(document.querySelectorAll('.ten'),function(e){e.textContent=P?'Xin chào '+P.ten+' ('+P.id+')':''});window.scrollTo(0,0)}
@@ -100,7 +101,7 @@ $('fVao').onsubmit=function(e){e.preventDefault();vao()};
 function vao(){$('nutVao').disabled=true;$('loiVao').textContent='';
   return goi('dangNhap',$('id').value,$('ma').value).then(function(r){P=r;ve()}).catch(function(e){hien('fVao');$('loiVao').textContent=e}).then(function(){$('nutVao').disabled=false})}
 function ve(){dau(P);
-  if(P.trangThai==='dong')return veKq();
+  if(P.trangThai==='dong'||P.xemNgay)return veKq();
   if(P.trangThai==='mo'&&!P.daBau){if(P.ungCu.length)return veBau();$('son').hidden=true;$('loiCho').textContent='Chưa có danh sách ứng viên. Báo người phụ trách giúp bạn.';return hien('kCho')}
   $('son').hidden=!P.daBau;
   if(P.trangThai==='chua'){$('loiCho').textContent='Cuộc bỏ phiếu chưa được mở. Bạn quay lại sau nhé.';return hien('kCho')}
@@ -111,7 +112,7 @@ function demNguoc(den){clearInterval(hen);function chay(){var s=Math.max(0,Math.
   if(!s){clearInterval(hen);$('loiCho').textContent='Đang tải, có thể mất vài giây...';setTimeout(vao,500+Math.random()*15000)}}chay();hen=setInterval(chay,1000)}
 function veBau(){
   $('huongDan').textContent=P.toiThieu===P.toiDa?'Chọn đúng '+P.toiDa+' người.':'Chọn từ '+P.toiThieu+' đến '+P.toiDa+' người.';
-  $('baoKieu').textContent=P.kieu==='ten'?'Phiếu này có ghi tên: ban tổ chức xem được bạn chọn ai.':'Phiếu kín: hệ thống không lưu tên bạn cùng với lựa chọn.';
+  $('baoKieu').textContent=P.kieu==='ten'?'Người bỏ phiếu khác không thấy bạn chọn ai. Ban tổ chức xem được.':'Phiếu kín: hệ thống không lưu tên bạn cùng với lựa chọn.';
   $('ds').innerHTML='';P.ungCu.forEach(function(u){var li=document.createElement('li');
     li.innerHTML='<label><input type="checkbox"><i class="o"><svg viewBox="0 0 32 32"><path d="M6 17l8 9L29 1"/></svg></i><span></span></label>';
     li.querySelector('input').value=u.id;var s=li.querySelector('span');s.textContent=u.ten;
@@ -125,9 +126,9 @@ $('nutXem').onclick=function(){var c=chon();$('soChon').textContent=c.length;$('
 $('nutSua').onclick=function(){$('hop').close()};
 $('hop').oncancel=function(e){if($('nutGui').disabled)e.preventDefault()};
 $('nutGui').onclick=function(){$('nutGui').disabled=$('nutSua').disabled=true;$('nutGui').textContent='Đang gửi...';$('loiGui').textContent='';
-  guiPhieuChac(THU,$('id').value,$('ma').value,chon()).then(function(r){P.daBau=true;P.bayGio=r.bayGio;P.ketThuc=r.ketThuc;$('hop').close();ve()})
+  guiPhieuChac(THU,$('id').value,$('ma').value,chon()).then(function(r){P.daBau=true;P.bayGio=r.bayGio;P.ketThuc=r.ketThuc;$('hop').close();$('ds').innerHTML='';ve();if(THU)return vao()})
   .catch(function(e){if(/đã bỏ phiếu rồi|hết giờ/.test(e.chu)){$('hop').close();return vao()}$('loiGui').textContent=e.chu||String(e)}).then(function(){$('nutGui').disabled=$('nutSua').disabled=false;$('nutGui').textContent='Gửi phiếu'})};
-function veKq(){var k=P.ketQua;$('tomTat').textContent='Kết quả từ '+k.tongPhieu+' phiếu. Tỷ lệ tính trên tổng số phiếu.';$('bang').innerHTML='';
+function veKq(){var k=P.ketQua;$('tomTat').textContent=(P.xemNgay?'Phiên thử nên kết quả hiện ngay. Khi bầu thật, kết quả chỉ hiện sau giờ kết thúc. ':'')+'Kết quả từ '+k.tongPhieu+' phiếu. Tỷ lệ tính trên tổng số phiếu.';$('bang').innerHTML='';
   k.ds.forEach(function(u){var p=k.tongPhieu?u.phieu/k.tongPhieu*100:0,d=document.createElement('div');d.className='hang';
     d.innerHTML='<b></b><span></span><b></b><div class="thanh"><i></i></div>';var c=d.children;c[0].textContent=u.hang;c[1].textContent=u.ten;
     c[2].textContent=u.phieu+' phiếu, '+p.toFixed(1).replace('.',',')+'%';c[3].firstChild.style.width=p+'%';$('bang').appendChild(d)});hien('kKq')}

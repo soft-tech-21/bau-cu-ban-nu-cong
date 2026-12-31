@@ -23,8 +23,10 @@ nav{display:flex;gap:4px;overflow-x:auto}
 nav button{border:0;border-radius:6px 6px 0 0;background:transparent;color:var(--chu);white-space:nowrap}
 nav button[aria-selected=true]{background:#fff;color:var(--muc)}
 .o-tab{background:#fff;padding:24px}
-.luoi{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:18px;margin-bottom:18px}
+.luoi{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr));gap:18px;margin-bottom:18px}
 .luoi .ca{grid-column:1/-1}.luoi input,.luoi select,.luoi textarea{margin-top:6px;font-weight:400}
+.chon-gio>div{display:flex;gap:6px;align-items:center;margin-top:6px}.luoi .chon-gio input,.luoi .chon-gio select{margin:0}.chon-gio select{width:68px;padding:10px 6px}.chon-gio input{min-width:150px;flex:1}
+.xuong td{white-space:normal}
 .cong-cu{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:14px}.cong-cu input[type=search]{flex:1 1 220px;width:auto}
 .bang{overflow:auto;max-height:62vh;border:1px solid var(--ke)}
 table{border-collapse:collapse;width:100%;font-size:15px}
@@ -67,9 +69,9 @@ dialog form{display:grid;gap:14px}
       <label class="ca">Hướng dẫn trên phiếu<textarea name="moTa" rows="2" maxlength="500"></textarea></label>
       <label>Chọn ít nhất (người)<input name="toiThieu" type="number" min="1"></label>
       <label>Chọn nhiều nhất (người)<input name="toiDa" type="number" min="1"></label>
-      <label>Bắt đầu (giờ Việt Nam)<input name="batDau" type="datetime-local"></label>
-      <label>Kết thúc (giờ Việt Nam)<input name="ketThuc" type="datetime-local"></label>
-      <label class="ca">Kiểu phiếu<select name="kieu"><option value="kin">Phiếu kín: không lưu ai bầu cho ai</option><option value="ten">Ghi tên: lưu người bầu cùng lựa chọn</option></select></label>
+      <div class="chon-gio"><b>Bắt đầu</b><div><input type="date" name="batDau_d" aria-label="Bắt đầu, ngày"><select name="batDau_h" aria-label="Bắt đầu, giờ"></select><span>:</span><select name="batDau_m" aria-label="Bắt đầu, phút"></select></div><small id="batDau_x" class="phu"></small></div>
+      <div class="chon-gio"><b>Kết thúc</b><div><input type="date" name="ketThuc_d" aria-label="Kết thúc, ngày"><select name="ketThuc_h" aria-label="Kết thúc, giờ"></select><span>:</span><select name="ketThuc_m" aria-label="Kết thúc, phút"></select></div><small id="ketThuc_x" class="phu"></small></div>
+      <label class="ca">Kiểu phiếu<select name="kieu"><option value="ten">Chỉ admin xem được ai bầu cho ai</option><option value="kin">Không ai xem được, kể cả admin</option></select><span class="phu" style="font-weight:400">Cả hai cách, người bầu không thấy lựa chọn của nhau.</span></label>
     </div><button class="chinh">Lưu cài đặt</button></form>
     <div class="vung cong-cu"><button class="nguy" id="nutKt">Kết thúc ngay</button><button class="nguy" id="nutMoi">Tạo kỳ mới</button>
       <span class="phu">Kỳ mới xóa ứng viên, mã và phiếu cũ. Tải Excel lưu trữ trước.</span></div>
@@ -99,11 +101,11 @@ dialog form{display:grid;gap:14px}
       <p class="phu">Tạo cử tri ảo từ danh sách nhân viên, gửi phiếu thật qua mạng rồi đối chiếu kết quả. Dữ liệu nằm ở các tab Thu_ riêng, không đụng tới phiếu thật.</p>
       <div class="cong-cu" style="margin-top:12px"><label for="soThu">Số cử tri ảo</label><input id="soThu" type="number" min="3" value="30" style="width:90px">
         <label for="cungLuc">Gửi cùng lúc</label><input id="cungLuc" type="number" min="1" max="25" value="10" style="width:80px"><button class="chinh" id="chayThu">Chạy kiểm tra</button><span id="tienThu" aria-live="polite"></span></div>
-      <ul class="kt" id="ktTd"></ul></div>
+      <ul class="kt" id="ktTd"></ul><div id="kqTd"></div></div>
     <div class="vung"><h2>Tự bầu thử trên điện thoại</h2>
-      <p class="phu">Mở phiên thử 30 phút với ứng viên và số người được chọn đang lưu. Quét QR rồi nhập mã thử bên dưới.</p>
-      <div class="cong-cu" style="margin-top:12px"><button class="chinh" id="moThu">Mở phiên thử</button><button id="ketThu">Kết thúc phiên thử</button><button class="nguy" id="xoaThu">Xóa dữ liệu thử</button></div>
-      <div id="tkThu"></div></div>
+      <p class="phu">Mở phiên thử 30 phút với ứng viên và số người được chọn đang lưu. Quét QR rồi nhập mã thử bên dưới. Bầu xong thấy kết quả ngay.</p>
+      <div class="cong-cu" style="margin-top:12px"><button class="chinh" id="moThu">Mở phiên thử</button><button id="ketThu">Kết thúc phiên thử</button><button id="xemThu">Xem kết quả thử</button><button class="nguy" id="xoaThu">Xóa dữ liệu thử</button></div>
+      <div id="tkThu"></div><div id="kqThu"></div></div>
   </section>
 </div>
 <dialog id="hNv"><form id="fNv"><h2 id="tdNv"></h2>
@@ -125,7 +127,14 @@ function lam(xong,ten){if(ban)return Promise.resolve(false);ban=true;document.bo
   return goi.apply(null,a).then(function(d){nhan(d);bao(xong);return true}).catch(function(e){loi(e);return false}).then(function(k){ban=false;document.body.style.cursor='';return k})}
 function td(tr,s,c){var x=tr.insertCell();x.textContent=s;if(c)x.className=c;return x}
 function nut(tr,s,f){var x=(tr.nut=tr.nut||tr.insertCell()),b=document.createElement('button');b.type='button';b.textContent=s;b.onclick=f;x.appendChild(b);x.appendChild(document.createTextNode(' '))}
-function gio(ms){return new Date(ms).toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh',hour:'2-digit',minute:'2-digit',day:'2-digit',month:'2-digit',year:'numeric'})}
+/* luôn là giờ Việt Nam, kiểu 24 giờ */
+function gio(ms){var s=new Date(ms+7*36e5).toISOString();return s.slice(11,16)+' ngày '+s.slice(8,10)+'/'+s.slice(5,7)+'/'+s.slice(0,4)}
+function hai(n){return('0'+n).slice(-2)}
+['batDau','ketThuc'].forEach(function(n){var f=$('fCd');[['_h',24],['_m',60]].forEach(function(x){var s=f[n+x[0]];s.add(new Option('--',''));for(var i=0;i<x[1];i++)s.add(new Option(hai(i),hai(i)))});
+  ['_d','_h','_m'].forEach(function(x){f[n+x].onchange=function(){if(x==='_h'&&f[n+'_h'].value&&!f[n+'_m'].value)f[n+'_m'].value='00';nhacGio(n)}})});
+function layGio(n){var f=$('fCd'),d=f[n+'_d'].value,h=f[n+'_h'].value,m=f[n+'_m'].value;return d&&h&&m?d+'T'+h+':'+m:''}
+function datGio(n,ms){var f=$('fCd'),s=oGio(ms);f[n+'_d'].value=s.slice(0,10);f[n+'_h'].value=s.slice(11,13);f[n+'_m'].value=s.slice(14,16);nhacGio(n)}
+function nhacGio(n){var s=layGio(n),d=s&&new Date(s+'Z');$(n+'_x').textContent=s?['Chủ nhật','Thứ hai','Thứ ba','Thứ tư','Thứ năm','Thứ sáu','Thứ bảy'][d.getUTCDay()]+', '+gio(d.getTime()-7*36e5):'Giờ Việt Nam, kiểu 24 giờ'}
 function oGio(ms){return ms?new Date(ms+7*36e5).toISOString().slice(0,16):''}
 function kd(s){return s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/gi,'d').toLowerCase()}
 function khop(u,q){return!q||kd(u.ten+' '+u.id).indexOf(kd(q.trim()))>-1}
@@ -141,13 +150,13 @@ function chuyen(){[].forEach.call(cacTab,function(s,i){s.hidden=i!==tab;document
 function nhan(d){D=d;UC=d.ungCu.map(function(u){return{id:u.id,ten:u.ten,gt:u.gt}});var c=d.caiDat,f=$('fCd');
   $('tieuDe').textContent=c.tieuDe;$('link').value=LINK;
   $('tt').textContent={chua:'Chưa đặt giờ bỏ phiếu',cho:'Sẽ mở lúc '+gio(c.batDau),mo:'Đang mở đến '+gio(c.ketThuc),dong:'Đã kết thúc lúc '+gio(c.ketThuc)}[d.trangThai];
-  f.tieuDe.value=c.tieuDe;f.moTa.value=c.moTa;f.toiThieu.value=c.toiThieu;f.toiDa.value=c.toiDa;f.batDau.value=oGio(c.batDau);f.ketThuc.value=oGio(c.ketThuc);f.kieu.value=c.kieu;
-  ['toiThieu','toiDa','batDau','kieu'].forEach(function(n){f[n].disabled=d.coPhieu});
+  f.tieuDe.value=c.tieuDe;f.moTa.value=c.moTa;f.toiThieu.value=c.toiThieu;f.toiDa.value=c.toiDa;datGio('batDau',c.batDau);datGio('ketThuc',c.ketThuc);f.kieu.value=c.kieu;
+  ['toiThieu','toiDa','batDau_d','batDau_h','batDau_m','kieu'].forEach(function(n){f[n].disabled=d.coPhieu});
   $('nutKt').disabled=d.trangThai!=='mo';$('luuUc').disabled=d.coPhieu;$('xuat').disabled=d.trangThai!=='dong';
   veUc();veNv();veKq();veKt()}
 
 /* Cài đặt */
-$('fCd').onsubmit=function(e){e.preventDefault();var f=this,o={};['tieuDe','moTa','toiThieu','toiDa','batDau','ketThuc','kieu'].forEach(function(n){o[n]=f[n].value});
+$('fCd').onsubmit=function(e){e.preventDefault();var f=this,o={};['tieuDe','moTa','toiThieu','toiDa','kieu'].forEach(function(n){o[n]=f[n].value});o.batDau=layGio('batDau');o.ketThuc=layGio('ketThuc');
   if(UC.length&&+o.toiDa>UC.length&&!confirm('Số người được chọn ('+o.toiDa+') nhiều hơn số ứng viên ('+UC.length+'). Vẫn lưu?'))return;lam('Đã lưu cài đặt','qtLuuCaiDat',o)};
 $('nutKt').onclick=function(){if(confirm('Kết thúc bỏ phiếu ngay bây giờ? Mọi người sẽ xem được kết quả và không ai bầu thêm được.'))lam('Đã kết thúc bỏ phiếu','qtKetThuc')};
 $('nutMoi').onclick=function(){if(confirm('Xóa toàn bộ ứng viên, mã và phiếu của kỳ này? Không khôi phục được từ app. Hãy chắc là bạn đã tải file Excel.'))lam('Đã tạo kỳ mới','qtKyMoi')};
@@ -199,7 +208,7 @@ $('chayThu').onclick=function(){
   if(!confirm('Chạy thử với '+so+' cử tri ảo? Dữ liệu thử cũ sẽ bị thay. Giữ trang này mở đến khi xong.'))return;
   function kq(dung,s){if(!dung)loiSo++;dong(u,dung?'dat':'loi',s)}
   function phaiChan(ten,a,re,s,lan){return goiChiTiet(true,ten,a).then(function(){kq(false,s)},function(e){if(e.mang&&(lan||0)<4)return cho(1000).then(function(){return phaiChan(ten,a,re,s,(lan||0)+1)});kq(re.test(e.chu),s+(re.test(e.chu)?'':' Nhận được: '+e.chu))})}
-  dangThu=true;$('chayThu').disabled=true;u.innerHTML='';$('tienThu').textContent='Đang chuẩn bị...';
+  dangThu=true;$('chayThu').disabled=true;u.innerHTML=$('kqTd').innerHTML=$('kqThu').innerHTML='';$('tienThu').textContent='Đang chuẩn bị...';
   qt('qtTai').then(function(d){truoc=xem(d);return qt('thuMo',30)}).then(function(r){P=r;so=Math.min(so,P.ds.length-1);return goiChiTiet(true,'dangNhap',[P.ds[0].id,P.ds[0].ma])})
   .then(function(v){var uc=v.ungCu.map(function(x){return x.id}),i=0,xong=0,b=P.ds[0],khac=P.ds[so];
     uc.forEach(function(x){ky[x]=0});kq(v.ten===b.ten&&uc.length>0,'Đăng nhập bằng ID và mã, hiện đúng tên.');
@@ -214,24 +223,31 @@ $('chayThu').onclick=function(){
       if(tg.length){var tb=tg.reduce(function(x,y){return x+y},0)/tg.length/1000,ln=Math.max.apply(null,tg)/1000,f=function(x){return x.toFixed(1).replace('.',',')+' giây'};dong(u,ln>30?'luuy':'dat','Mỗi phiếu mất trung bình '+f(tb)+', lâu nhất '+f(ln)+' khi '+luong+' người gửi cùng lúc.')}
       return phaiChan('guiPhieu',[b.id,b.ma,uc.slice(0,v.toiThieu)],/đã bỏ phiếu rồi/,'Bầu lần hai bị từ chối.')})
     .then(function(){return goiChiTiet(true,'dangNhap',[b.id,b.ma])}).then(function(r){kq(r.daBau&&!r.ketQua,'Người đã bầu chưa thấy kết quả khi chưa hết giờ.');return qt('thuDong')})
-    .then(function(r){var sai=r.ketQua.ds.filter(function(x){return x.phieu!==(ky[x.id]||0)}).length;kq(!sai&&r.ketQua.tongPhieu===ok&&r.daBau===ok,'Kết quả khớp với '+ok+' phiếu đã gửi.'+(sai?' Lệch ở '+sai+' ứng viên.':''));
+    .then(function(r){veKqThu($('kqTd'),r);var sai=r.ketQua.ds.filter(function(x){return x.phieu!==(ky[x.id]||0)}).length;kq(!sai&&r.ketQua.tongPhieu===ok&&r.daBau===ok,'Kết quả khớp với '+ok+' phiếu đã gửi.'+(sai?' Lệch ở '+sai+' ứng viên.':''));
       return phaiChan('guiPhieu',[khac.id,khac.ma,uc.slice(0,v.toiThieu)],/hết giờ/,'Phiếu gửi sau giờ kết thúc bị từ chối.')})
     .then(function(){return goiChiTiet(true,'dangNhap',[khac.id,khac.ma])}).then(function(r){kq(!!r.ketQua,'Hết giờ thì kết quả hiện ra.');return qt('qtTai')})
     .then(function(d){kq(xem(d)===truoc,'Dữ liệu thật không thay đổi.');nhan(d);return qt('thuXoa')})})
   .then(function(){$('tienThu').textContent=loiSo?'Có '+loiSo+' mục lỗi. Xem bên dưới.':'Đã xong, tất cả đều đạt.'}).catch(function(e){e=e.chu||String(e);$('tienThu').textContent='Dừng giữa chừng: '+e;loi(e)})
   .then(function(){dangThu=false;$('chayThu').disabled=false;$('tkThu').innerHTML=''})};
-$('moThu').onclick=function(){if(dangThu)return;if(!D.ungCu.length)return bao('Lưu danh sách ứng viên trước khi chạy thử.',1);bao('Đang mở phiên thử...');qt('thuMo',30).then(function(r){
+function veKqThu(h,r){h.innerHTML='<h2 style="margin:22px 0 8px"></h2>';h.firstChild.textContent='Kết quả thử, '+r.ketQua.tongPhieu+' phiếu';veBang(h,r.ketQua,r.phieu,D.caiDat.kieu)}
+$('xemThu').onclick=function(){if(dangThu)return;qt('thuKetQua').then(function(r){veKqThu($('kqThu'),r)}).catch(loi)};
+$('moThu').onclick=function(){if(dangThu)return;if(!D.ungCu.length)return bao('Lưu danh sách ứng viên trước khi chạy thử.',1);bao('Đang mở phiên thử...');qt('thuMo',30,true).then(function(r){$('kqThu').innerHTML='';
   var h=$('tkThu'),l=LINK+'?thu=1',q='';if(typeof qrcode!=='undefined'){q=qrcode(0,'M');q.addData(l);q.make();q=q.createSvgTag({scalable:true,margin:0})}
   h.innerHTML='<div class="the"><div>'+q+'</div><div><p>Mở đến '+gio(r.ketThuc)+'. <a target="_blank" rel="noopener">Mở trang bầu thử</a></p><div class="bang"><table><thead><tr><th>ID</th><th>Họ tên</th><th>Mã thử</th></tr></thead><tbody></tbody></table></div></div></div>';h.querySelector('a').href=l;
   r.ds.slice(0,5).forEach(function(x){var tr=h.querySelector('tbody').insertRow();td(tr,x.id);td(tr,x.ten);td(tr,x.ma,'ma')});bao('Đã mở phiên thử')}).catch(loi)};
-$('ketThu').onclick=function(){if(dangThu)return;qt('thuDong').then(function(r){bao('Đã kết thúc phiên thử, có '+r.ketQua.tongPhieu+' phiếu. Đăng nhập lại trang bầu thử để xem kết quả.')}).catch(loi)};
-$('xoaThu').onclick=function(){if(dangThu)return;qt('thuXoa').then(function(){$('tkThu').innerHTML='';bao('Đã xóa dữ liệu thử')}).catch(loi)};
+$('ketThu').onclick=function(){if(dangThu)return;qt('thuDong').then(function(r){veKqThu($('kqThu'),r);bao('Đã kết thúc phiên thử')}).catch(loi)};
+$('xoaThu').onclick=function(){if(dangThu)return;qt('thuXoa').then(function(){$('tkThu').innerHTML=$('kqThu').innerHTML='';bao('Đã xóa dữ liệu thử')}).catch(loi)};
 
 /* Kết quả */
 function veKq(){var bau=D.ds.filter(function(u){return u.bau}).length;$('tienDo').textContent=bau+'/'+D.ds.length+' người đã bầu ('+(D.ds.length?Math.round(bau/D.ds.length*100):0)+'%)';var k=$('kq');k.innerHTML='';
   if(!D.ketQua){k.textContent='Kết quả hiện và tải được sau khi hết giờ bỏ phiếu.';return}
   if(D.ketQua.tongPhieu!==bau){var w=document.createElement('p');w.className='loi';w.textContent='Có '+D.ketQua.tongPhieu+' phiếu nhưng '+bau+' người đã bầu. Kiểm tra xem Sheet có bị sửa tay không.';k.appendChild(w)}
-  D.ketQua.ds.forEach(function(u){var p=D.ketQua.tongPhieu?u.phieu/D.ketQua.tongPhieu*100:0,d=document.createElement('div');d.className='hang';d.innerHTML='<b></b><span></span><b></b><div class="thanh"><i></i></div>';var c=d.children;c[0].textContent=u.hang;c[1].textContent=u.ten+' ('+u.id+')';c[2].textContent=u.phieu+' phiếu, '+p.toFixed(1).replace('.',',')+'%';c[3].firstChild.style.width=p+'%';k.appendChild(d)})}
+  veBang(k,D.ketQua,D.phieu,D.caiDat.kieu)}
+function veBang(k,q,phieu,kieu){
+  q.ds.forEach(function(u){var p=q.tongPhieu?u.phieu/q.tongPhieu*100:0,d=document.createElement('div');d.className='hang';d.innerHTML='<b></b><span></span><b></b><div class="thanh"><i></i></div>';var c=d.children;c[0].textContent=u.hang;c[1].textContent=u.ten+' ('+u.id+')';c[2].textContent=u.phieu+' phiếu, '+p.toFixed(1).replace('.',',')+'%';c[3].firstChild.style.width=p+'%';k.appendChild(d)});
+  var h=document.createElement('h2');h.textContent='Ai bầu cho ai';h.style.margin='22px 0 8px';k.appendChild(h);
+  if(!phieu.length){var n=document.createElement('p');n.className='phu';n.textContent=kieu==='kin'?'Kỳ này là phiếu kín nên không lưu tên người bầu cùng lựa chọn.':'Chưa có phiếu nào.';k.appendChild(n);return}
+  var b=document.createElement('div');b.className='bang';b.innerHTML='<table class="xuong"><thead><tr><th>Người bầu</th><th>Đã chọn</th></tr></thead><tbody></tbody></table>';phieu.forEach(function(r){var tr=b.querySelector('tbody').insertRow();td(tr,r[0]);td(tr,r[1])});k.appendChild(b)}
 $('xuat').onclick=function(){if(typeof ExcelJS==='undefined')return bao('Chưa tải được phần tạo Excel. Kiểm tra mạng rồi tải lại trang.',1);bao('Đang tạo file...');
   goi('qtXuat',T).then(function(x){var w=new ExcelJS.Workbook(),c=x.caiDat,n=x.ketQua.tongPhieu;
     function tab(ten,cot,rong,rows,tren){var s=w.addWorksheet(ten);(tren||[]).forEach(function(r){s.addRow(r)});var h=s.addRow(cot);rows.forEach(function(r){s.addRow(r)});
@@ -239,7 +255,7 @@ $('xuat').onclick=function(){if(typeof ExcelJS==='undefined')return bao('Chưa t
       rong.forEach(function(v,i){s.getColumn(i+1).width=v});s.views=[{state:'frozen',ySplit:h.number}];return s}
     var bau=x.cuTri.filter(function(u){return u.bau}).length;
     var s=tab('Kết quả',['Hạng','ID','Họ tên','Số phiếu','Tỷ lệ'],[24,20,34,12,12],x.ketQua.ds.map(function(u,i){return[u.hang,u.id,u.ten,u.phieu,{formula:'IF($B$4=0,0,D'+(i+8)+'/$B$4)',result:n?u.phieu/n:0}]}),
-      [[c.tieuDe],['Bắt đầu',gio(c.batDau)],['Kết thúc',gio(c.ketThuc)],['Tổng số phiếu',n],['Người đã bầu',bau+' / '+x.cuTri.length],['Kiểu phiếu',c.kieu==='ten'?'Ghi tên':'Phiếu kín']]);
+      [[c.tieuDe],['Bắt đầu',gio(c.batDau)],['Kết thúc',gio(c.ketThuc)],['Tổng số phiếu',n],['Người đã bầu',bau+' / '+x.cuTri.length],['Kiểu phiếu',c.kieu==='ten'?'Admin xem được người bầu':'Phiếu kín']]);
     s.getCell('A1').font={name:'Arial',size:14,bold:true};s.getColumn(5).numFmt='0.0%';s.getCell('B4').alignment={horizontal:'left'};
     tab('Người bỏ phiếu',['ID','Họ tên','Trạng thái','Thời gian bầu'],[10,34,14,20],x.cuTri.map(function(u){return[u.id,u.ten,u.bau?'Đã bầu':'Chưa bầu',u.luc]}));
     var ten=c.kieu==='ten';tab('Phiếu bầu',['Mã phiếu'].concat(ten?['Người bầu']:[],['ID được chọn','Tên được chọn']),ten?[12,36,30,80]:[12,30,80],x.phieu.map(function(r){return ten?r:[r[0],r[2],r[3]]}));
