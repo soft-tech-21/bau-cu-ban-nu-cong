@@ -38,6 +38,7 @@ td button{min-height:34px;padding:4px 10px;font-size:14px}
 @media(max-width:760px){.cot2{grid-template-columns:1fr}.o-tab{padding:16px}}
 .kt{list-style:none;padding:0;margin:10px 0 0}.kt li{padding:7px 0 7px 86px;position:relative;border-top:1px solid var(--ke)}.kt li:before{position:absolute;left:0;font-weight:800;content:'Đạt';color:#16713f}.kt li.x:before{content:'Lỗi';color:var(--son)}.kt li.c:before{content:'Lưu ý';color:#8a5a00}
 .the{display:grid;grid-template-columns:170px 1fr;gap:20px;align-items:start}.the svg{width:170px;height:170px}@media(max-width:600px){.the{grid-template-columns:1fr}}
+#cu{background:#ffd34d;padding:12px 16px;margin-bottom:16px;font-weight:600}
 #tb{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--chu);color:#fff;padding:12px 18px;border-radius:6px;max-width:92vw;z-index:9}
 #tb.sai{background:var(--son)}
 .vung{border-top:1px solid var(--ke);margin-top:26px;padding-top:18px}
@@ -47,8 +48,8 @@ dialog form{display:grid;gap:14px}
 @media print{
   @page{size:A4;margin:8mm}
   body{background:#fff}#app,#vao,#tb,dialog{display:none!important}
-  #in{display:grid;grid-template-columns:1fr 1fr}
-  .phieu{border:1px dashed #777;height:46mm;padding:4mm;display:grid;grid-template-columns:1fr 30mm;gap:3mm;break-inside:avoid;font-size:9.5pt;line-height:1.35;color:#000;overflow:hidden}
+  #in{display:block}#in section{display:grid;grid-template-columns:1fr 1fr;align-content:start;break-after:page}#in section:last-child{break-after:auto}#in h2{grid-column:1/3;height:9mm;font-size:14pt;line-height:8mm}
+  .phieu{border:1px dashed #777;height:44mm;padding:3.5mm;display:grid;grid-template-columns:1fr 30mm;gap:3mm;break-inside:avoid;font-size:9.5pt;line-height:1.35;color:#000;overflow:hidden}
   .phieu h3{font-size:10pt;margin-bottom:1mm}.phieu .t{font-weight:600;font-size:11pt}.phieu .m{font-size:19pt;font-weight:800;letter-spacing:.1em}
   .phieu svg{width:30mm;height:30mm}
 }
@@ -59,6 +60,7 @@ dialog form{display:grid;gap:14px}
   <button class="chinh">Đăng nhập</button><p class="loi" id="loiMk" role="alert"></p></form>
 
 <div id="app" hidden>
+  <p id="cu" hidden></p>
   <div class="tren"><div><h1 id="tieuDe"></h1><p id="tt"></p></div>
     <div class="link"><input id="link" readonly aria-label="Link bỏ phiếu"><button id="chepLink">Chép link</button><button id="taiLai">Tải lại</button></div></div>
   <nav role="tablist"></nav>
@@ -87,8 +89,9 @@ dialog form{display:grid;gap:14px}
   <section class="o-tab" data-t="Nhân viên và mã">
     <div class="cong-cu"><button class="chinh" id="taoMa">Tạo mã còn thiếu</button><button id="inMa">In phiếu mã</button><button id="themNv">Thêm nhân viên</button></div>
     <div class="cong-cu"><input type="search" id="timNv" placeholder="Tìm tên hoặc ID" aria-label="Tìm nhân viên">
-      <select id="locNv" style="width:auto" aria-label="Lọc"><option value="">Tất cả</option><option value="chua">Chưa bầu</option><option value="roi">Đã bầu</option><option value="khong">Chưa có mã</option></select><span id="soNv"></span></div>
-    <div class="bang"><table><thead><tr><th>ID</th><th>Họ tên</th><th>Mã</th><th>Bỏ phiếu</th><th></th></tr></thead><tbody id="dsNv"></tbody></table></div>
+      <select id="locNv" style="width:auto" aria-label="Lọc"><option value="">Tất cả</option><option value="chua">Chưa bầu</option><option value="roi">Đã bầu</option><option value="khong">Chưa có mã</option></select>
+      <select id="locBp" style="width:auto" aria-label="Lọc bộ phận"></select><span id="soNv"></span></div>
+    <div class="bang"><table><thead><tr><th>ID</th><th>Họ tên</th><th>Bộ phận</th><th>Mã</th><th>Bỏ phiếu</th><th></th></tr></thead><tbody id="dsNv"></tbody></table></div>
   </section>
 
   <section class="o-tab" data-t="Kết quả">
@@ -110,6 +113,7 @@ dialog form{display:grid;gap:14px}
 </div>
 <dialog id="hNv"><form id="fNv"><h2 id="tdNv"></h2>
   <label>ID<input name="id" maxlength="10" required style="margin-top:6px"></label><label>Họ tên<input name="ten" required style="margin-top:6px"></label>
+  <label>Bộ phận<input name="boPhan" list="dsBp" maxlength="40" style="margin-top:6px"></label><datalist id="dsBp"></datalist>
   <label>Ngày nghỉ việc (để trống nếu đang làm)<input name="nghi" type="date" style="margin-top:6px"></label>
   <div class="cong-cu"><button class="chinh">Lưu nhân viên</button><button type="button" id="dongNv">Đóng</button></div></form></dialog>
 <div id="tb" role="status" hidden></div>
@@ -117,10 +121,10 @@ dialog form{display:grid;gap:14px}
 <script>
 THU=false;
 var LINK=new URL('./',location.href.split('?')[0]).href;
-var $=function(i){return document.getElementById(i)},D=null,T='',UC=[],tab=0,ban=false,henTb;
+var $=function(i){return document.getElementById(i)},D=null,T='',UC=[],tab=0,ban=false,henTb,PHIEN_BAN=4,BAN_CU='Apps Script đang chạy bản cũ. Dán Code.gs mới, rồi vào Triển khai > Quản lý các bản triển khai > Sửa > Phiên bản mới > Triển khai. Sau đó bấm Tải lại.';
 try{T=sessionStorage.getItem('qt')||''}catch(e){}
 function bao(s,sai){var t=$('tb');t.textContent=s;t.className=sai?'sai':'';t.hidden=false;clearTimeout(henTb);henTb=setTimeout(function(){t.hidden=true},sai?7000:3000)}
-function loi(e){if(/HET_PHIEN/.test(e)){T='';$('app').hidden=true;$('vao').hidden=false;$('loiMk').textContent='Phiên đã hết. Đăng nhập lại.'}else bao(e,1)}
+function loi(e){if(/^Yêu cầu không hợp lệ/.test(e))e=BAN_CU;if(/HET_PHIEN/.test(e)){T='';$('app').hidden=true;$('vao').hidden=false;$('loiMk').textContent='Phiên đã hết. Đăng nhập lại.'}else bao(e,1)}
 /* gọi hàm quản trị trả về dữ liệu mới rồi vẽ lại */
 function lam(xong,ten){if(ban)return Promise.resolve(false);ban=true;document.body.style.cursor='progress';bao('Đang xử lý...');
   var a=[ten,T].concat([].slice.call(arguments,2));
@@ -147,7 +151,7 @@ var cacTab=document.querySelectorAll('.o-tab');
 [].forEach.call(cacTab,function(s,i){var b=document.createElement('button');b.textContent=s.dataset.t;b.setAttribute('role','tab');b.onclick=function(){tab=i;chuyen()};document.querySelector('nav').appendChild(b)});
 function chuyen(){[].forEach.call(cacTab,function(s,i){s.hidden=i!==tab;document.querySelectorAll('nav button')[i].setAttribute('aria-selected',i===tab)})}chuyen();
 
-function nhan(d){D=d;UC=d.ungCu.map(function(u){return{id:u.id,ten:u.ten,gt:u.gt}});var c=d.caiDat,f=$('fCd');
+function nhan(d){D=d;D.phieu=d.phieu||[];D.trung=d.trung||[];$('cu').hidden=d.phienBan===PHIEN_BAN;$('cu').textContent=BAN_CU;veBp();UC=d.ungCu.map(function(u){return{id:u.id,ten:u.ten,gt:u.gt}});var c=d.caiDat,f=$('fCd');
   $('tieuDe').textContent=c.tieuDe;$('link').value=LINK;
   $('tt').textContent={chua:'Chưa đặt giờ bỏ phiếu',cho:'Sẽ mở lúc '+gio(c.batDau),mo:'Đang mở đến '+gio(c.ketThuc),dong:'Đã kết thúc lúc '+gio(c.ketThuc)}[d.trangThai];
   f.tieuDe.value=c.tieuDe;f.moTa.value=c.moTa;f.toiThieu.value=c.toiThieu;f.toiDa.value=c.toiDa;datGio('batDau',c.batDau);datGio('ketThuc',c.ketThuc);f.kieu.value=c.kieu;
@@ -173,21 +177,30 @@ function veUc(){var q=$('timUc').value,co={},n=$('nguon'),c=$('daChon');UC.forEa
 $('luuUc').onclick=function(){lam('Đã lưu danh sách ứng viên','qtLuuUngCu',UC)};
 
 /* Nhân viên và mã */
-$('timNv').oninput=$('locNv').onchange=veNv;
+$('timNv').oninput=$('locNv').onchange=$('locBp').onchange=veNv;
+var KHONG_BP='Chưa có bộ phận';
+/* thứ tự theo danh sách gốc, bộ phận mới thêm xếp sau, chưa có bộ phận xếp cuối */
+function cacBp(){var t=(D.thuTuBp||[]).slice(),co={};D.ds.forEach(function(u){co[u.bp||KHONG_BP]=1;if(u.bp&&t.indexOf(u.bp)<0)t.push(u.bp)});t.push(KHONG_BP);return t.filter(function(b){return co[b]})}
+function veBp(){var s=$('locBp'),cu=s.value;s.innerHTML='';s.add(new Option('Mọi bộ phận',''));$('dsBp').innerHTML='';cacBp().forEach(function(b){s.add(new Option(b,b));if(b!==KHONG_BP)$('dsBp').appendChild(new Option(b,b))});s.value=cu;if(s.selectedIndex<0)s.value=''}
+function dungBp(u){var l=$('locBp').value;return!l||(u.bp||KHONG_BP)===l}
 function veNv(){var q=$('timNv').value,l=$('locNv').value,b=$('dsNv');b.innerHTML='';
-  D.ds.forEach(function(u){if(!khop(u,q)||(l==='chua'&&u.bau)||(l==='roi'&&!u.bau)||(l==='khong'&&u.ma))return;var tr=b.insertRow();td(tr,u.id);td(tr,u.ten+(u.lam?'':' (đã nghỉ)'));td(tr,u.ma,'ma');td(tr,u.bau?'Đã bầu '+u.luc:'Chưa');
+  D.ds.forEach(function(u){if(!khop(u,q)||!dungBp(u)||(l==='chua'&&u.bau)||(l==='roi'&&!u.bau)||(l==='khong'&&u.ma))return;var tr=b.insertRow();td(tr,u.id);td(tr,u.ten+(u.lam?'':' (đã nghỉ)'));td(tr,u.bp);td(tr,u.ma,'ma');td(tr,u.bau?'Đã bầu '+u.luc:'Chưa');
     if(u.lam)nut(tr,'Sửa',function(){moNv(u)});if(u.ma&&!u.bau)nut(tr,'Cấp mã mới',function(){if(confirm('Cấp mã mới cho '+u.ten+'? Mã cũ sẽ hết hiệu lực.'))lam('Đã cấp mã mới','qtCapLai',u.id)})});
   var lamViec=D.ds.filter(function(u){return u.lam});$('soNv').textContent=lamViec.length+' người đang làm, '+lamViec.filter(function(u){return u.ma}).length+' có mã'}
 $('taoMa').onclick=function(){lam('Đã tạo mã','qtTaoMa')};
-function moNv(u){var f=$('fNv');f.reset();$('tdNv').textContent=u?'Sửa nhân viên':'Thêm nhân viên';f.id.value=u?u.id:'';f.id.readOnly=!!u;f.ten.value=u?u.ten:'';$('hNv').showModal()}
+function moNv(u){var f=$('fNv');f.reset();$('tdNv').textContent=u?'Sửa nhân viên':'Thêm nhân viên';f.id.value=u?u.id:'';f.id.readOnly=!!u;f.ten.value=u?u.ten:'';f.boPhan.value=u?u.bp:'';$('hNv').showModal()}
 $('themNv').onclick=function(){moNv()};$('dongNv').onclick=function(){$('hNv').close()};
-$('fNv').onsubmit=function(e){e.preventDefault();var f=this;lam('Đã lưu nhân viên','qtLuuNhanVien',{id:f.id.value,ten:f.ten.value,nghi:f.nghi.value,moi:!f.id.readOnly}).then(function(k){if(k)$('hNv').close()})};
-$('inMa').onclick=function(){var ds=D.ds.filter(function(u){return u.lam&&u.ma&&!u.bau&&khop(u,$('timNv').value)});if(!ds.length)return bao('Chưa có mã để in. Bấm "Tạo mã còn thiếu" trước.',1);
+$('fNv').onsubmit=function(e){e.preventDefault();var f=this;lam('Đã lưu nhân viên','qtLuuNhanVien',{id:f.id.value,ten:f.ten.value,boPhan:f.boPhan.value,nghi:f.nghi.value,moi:!f.id.readOnly}).then(function(k){if(k)$('hNv').close()})};
+$('inMa').onclick=function(){var ds=D.ds.filter(function(u){return u.lam&&u.ma&&!u.bau&&khop(u,$('timNv').value)&&dungBp(u)});if(!ds.length)return bao('Chưa có mã để in. Bấm "Tạo mã còn thiếu" trước.',1);
   if(typeof qrcode==='undefined')return bao('Chưa tải được phần tạo QR. Kiểm tra mạng rồi tải lại trang.',1);
-  $('in').innerHTML='';ds.forEach(function(u){var q=qrcode(0,'M');q.addData(LINK+'?id='+encodeURIComponent(u.id));q.make();var p=document.createElement('div');p.className='phieu';
+  $('in').innerHTML='';var trang=0;
+  /* mỗi bộ phận bắt đầu ở trang mới, 12 phiếu một trang, đầu trang ghi tên bộ phận */
+  cacBp().forEach(function(b){var nh=ds.filter(function(u){return(u.bp||KHONG_BP)===b}),so=Math.ceil(nh.length/12);
+    for(var i=0;i<so;i++){var t=document.createElement('section'),h=document.createElement('h2');trang++;h.textContent=b+': '+nh.length+' phiếu'+(so>1?', trang '+(i+1)+'/'+so:'');t.appendChild(h);$('in').appendChild(t);nh.slice(i*12,i*12+12).forEach(function(u){phieuIn(t,u)})}});
+  bao(ds.length+' phiếu, '+trang+' trang');setTimeout(function(){window.print()},300)};
+function phieuIn(t,u){var q=qrcode(0,'M');q.addData(LINK+'?id='+encodeURIComponent(u.id));q.make();var p=document.createElement('div');p.className='phieu';
     p.innerHTML='<div><h3></h3><div class="t"></div><div></div><div class="m"></div><div></div></div><div>'+q.createSvgTag({scalable:true,margin:0})+'</div>';var c=p.firstChild.children;
-    c[0].textContent=D.caiDat.tieuDe.slice(0,70);c[1].textContent=u.ten;c[2].textContent='ID '+u.id+'. Mã bỏ phiếu:';c[3].textContent=u.ma;c[4].textContent='Quét QR, nhập mã. Không đưa mã cho người khác.';$('in').appendChild(p)});
-  setTimeout(function(){window.print()},100)};
+    c[0].textContent=D.caiDat.tieuDe.slice(0,70);c[1].textContent=u.ten;c[2].textContent='ID '+u.id+(u.bp?', '+u.bp:'')+'. Mã bỏ phiếu:';c[3].textContent=u.ma;c[4].textContent='Quét QR rồi nhập mã. Giữ kín mã.';t.appendChild(p)}
 
 /* Chạy thử */
 function dong(ul,loai,s){var l=document.createElement('li');l.className={dat:'',loi:'x',luuy:'c'}[loai];l.textContent=s;ul.appendChild(l)}
@@ -243,7 +256,7 @@ function veKq(){var bau=D.ds.filter(function(u){return u.bau}).length;$('tienDo'
   if(!D.ketQua){k.textContent='Kết quả hiện và tải được sau khi hết giờ bỏ phiếu.';return}
   if(D.ketQua.tongPhieu!==bau){var w=document.createElement('p');w.className='loi';w.textContent='Có '+D.ketQua.tongPhieu+' phiếu nhưng '+bau+' người đã bầu. Kiểm tra xem Sheet có bị sửa tay không.';k.appendChild(w)}
   veBang(k,D.ketQua,D.phieu,D.caiDat.kieu)}
-function veBang(k,q,phieu,kieu){
+function veBang(k,q,phieu,kieu){phieu=phieu||[];
   q.ds.forEach(function(u){var p=q.tongPhieu?u.phieu/q.tongPhieu*100:0,d=document.createElement('div');d.className='hang';d.innerHTML='<b></b><span></span><b></b><div class="thanh"><i></i></div>';var c=d.children;c[0].textContent=u.hang;c[1].textContent=u.ten+' ('+u.id+')';c[2].textContent=u.phieu+' phiếu, '+p.toFixed(1).replace('.',',')+'%';c[3].firstChild.style.width=p+'%';k.appendChild(d)});
   var h=document.createElement('h2');h.textContent='Ai bầu cho ai';h.style.margin='22px 0 8px';k.appendChild(h);
   if(!phieu.length){var n=document.createElement('p');n.className='phu';n.textContent=kieu==='kin'?'Kỳ này là phiếu kín nên không lưu tên người bầu cùng lựa chọn.':'Chưa có phiếu nào.';k.appendChild(n);return}
@@ -257,7 +270,7 @@ $('xuat').onclick=function(){if(typeof ExcelJS==='undefined')return bao('Chưa t
     var s=tab('Kết quả',['Hạng','ID','Họ tên','Số phiếu','Tỷ lệ'],[24,20,34,12,12],x.ketQua.ds.map(function(u,i){return[u.hang,u.id,u.ten,u.phieu,{formula:'IF($B$4=0,0,D'+(i+8)+'/$B$4)',result:n?u.phieu/n:0}]}),
       [[c.tieuDe],['Bắt đầu',gio(c.batDau)],['Kết thúc',gio(c.ketThuc)],['Tổng số phiếu',n],['Người đã bầu',bau+' / '+x.cuTri.length],['Kiểu phiếu',c.kieu==='ten'?'Admin xem được người bầu':'Phiếu kín']]);
     s.getCell('A1').font={name:'Arial',size:14,bold:true};s.getColumn(5).numFmt='0.0%';s.getCell('B4').alignment={horizontal:'left'};
-    tab('Người bỏ phiếu',['ID','Họ tên','Trạng thái','Thời gian bầu'],[10,34,14,20],x.cuTri.map(function(u){return[u.id,u.ten,u.bau?'Đã bầu':'Chưa bầu',u.luc]}));
+    tab('Người bỏ phiếu',['ID','Họ tên','Bộ phận','Trạng thái','Thời gian bầu'],[10,34,16,14,20],x.cuTri.map(function(u){return[u.id,u.ten,u.bp,u.bau?'Đã bầu':'Chưa bầu',u.luc]}));
     var ten=c.kieu==='ten';tab('Phiếu bầu',['Mã phiếu'].concat(ten?['Người bầu']:[],['ID được chọn','Tên được chọn']),ten?[12,36,30,80]:[12,30,80],x.phieu.map(function(r){return ten?r:[r[0],r[2],r[3]]}));
     return w.xlsx.writeBuffer()}).then(function(b){var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([b],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));a.download='KetQua_BoPhieu_'+oGio(D.caiDat.ketThuc).slice(0,10)+'.xlsx';document.body.appendChild(a);a.click();a.remove();bao('Đã tải file Excel')}).catch(function(e){loi(String(e))})};
 </script>
