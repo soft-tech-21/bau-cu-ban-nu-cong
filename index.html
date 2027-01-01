@@ -71,6 +71,7 @@ dialog ol{padding-left:1.4em;font-weight:600}
       <li>Kết quả hiện trên trang sau khi hết giờ. <span id="qdBang">Bảng chung hiện mã biên nhận, người được chọn và thời gian gửi phiếu, không hiện tên hay ID người bầu.</span></li>
       <li>Anh chị giữ kín mã và giữ phiếu đến khi có thông báo kết quả cuối cùng, vì nếu hòa phiếu sẽ bầu lần 2 bằng chính mã này.</li>
       <li>Mất phiếu thì báo người phụ trách để được cấp mã mới.</li>
+      <li>Nếu đăng nhập mà thấy đã bỏ phiếu trong khi anh chị chưa bầu, báo ngay trong giờ bỏ phiếu để được hủy phiếu đó và bầu lại.</li>
     </ul></section>
 
     <form id="fVao">
@@ -155,6 +156,7 @@ function veBn(){var h=$('bienNhan'),p=P.phieu,l=daLuu();h.hidden=!P.daBau;h.inne
   h.querySelector('button').onclick=function(){var b=this;function xong(){b.textContent='Đã chép'}if(navigator.clipboard)navigator.clipboard.writeText(p.bn).then(xong,function(){b.textContent='Không chép được, hãy chụp màn hình'});else b.textContent='Không chép được, hãy chụp màn hình'}}
 $('fTra').onsubmit=function(e){e.preventDefault();var k=$('kqTra'),b=this.querySelector('button');b.disabled=true;k.className='';k.textContent='Đang tìm...';
   goi('traCuu',$('bnTra').value).then(function(r){
+    if(r.huy){k.className='loi';k.textContent='Phiếu '+r.bn+' đã bị ban tổ chức hủy nên không được tính. Liên hệ người phụ trách nếu bạn không biết việc này.';return}
     if(r.cho){k.textContent='Phiếu này đã được ghi nhận trong "'+r.tieuDe+'". Nội dung hiện sau '+gio(r.ketThuc)+'.';return}
     k.className='bn';k.innerHTML='<dl><dt>Cuộc bỏ phiếu</dt><dd></dd><dt>Mã biên nhận</dt><dd></dd><dt>Đã bầu cho</dt><dd></dd><dt>Gửi lúc</dt><dd></dd></dl>';var d=k.querySelectorAll('dd');d[0].textContent=r.tieuDe;d[1].textContent=r.bn;d[2].textContent=r.chon;d[3].textContent=r.luc||'Phiếu kín, không lưu giờ gửi'})
   .catch(function(e){k.className='loi';k.textContent=e}).then(function(){b.disabled=false})};
@@ -178,7 +180,7 @@ $('hop').oncancel=function(e){if($('nutGui').disabled)e.preventDefault()};
 $('nutGui').onclick=function(){$('nutGui').disabled=$('nutSua').disabled=true;$('nutGui').textContent='Đang gửi...';$('loiGui').textContent='';
   guiPhieuChac(THU,$('id').value,$('ma').value,chon()).then(function(r){P.daBau=true;P.bayGio=r.bayGio;P.ketThuc=r.ketThuc;P.phieu=r.phieu;if(r.phieu)luu({id:$('id').value,ma:$('ma').value,phieu:r.phieu,ky:r.ketThuc});$('hop').close();$('ds').innerHTML='';ve();if(THU||!r.phieu)return vao()})
   .catch(function(e){if(/đã bỏ phiếu rồi|hết giờ/.test(e.chu)){$('hop').close();return vao()}$('loiGui').textContent=e.chu||String(e)}).then(function(){$('nutGui').disabled=$('nutSua').disabled=false;$('nutGui').textContent='Gửi phiếu'})};
-function veKq(){var k=P.ketQua;$('tomTat').textContent=(P.xemNgay?'Phiên thử nên kết quả hiện ngay. Khi bầu thật, kết quả chỉ hiện sau giờ kết thúc. ':'')+'Kết quả từ '+k.tongPhieu+' phiếu. Tỷ lệ tính trên tổng số phiếu.';$('bang').innerHTML='';
+function veKq(){var k=P.ketQua;$('tomTat').textContent=(P.xemNgay?'Phiên thử nên kết quả hiện ngay. Khi bầu thật, kết quả chỉ hiện sau giờ kết thúc. ':'')+'Kết quả từ '+k.tongPhieu+' phiếu. Tỷ lệ tính trên tổng số phiếu.'+(P.soHuy?' Có '+P.soHuy+' phiếu đã bị hủy và không được tính.':'');$('bang').innerHTML='';
   k.ds.forEach(function(u){var p=k.tongPhieu?u.phieu/k.tongPhieu*100:0,d=document.createElement('div');d.className='hang';
     d.innerHTML='<b></b><span></span><b></b><div class="thanh"><i></i></div>';var c=d.children;c[0].textContent=u.hang;c[1].textContent=u.ten;
     c[2].textContent=u.phieu+' phiếu, '+p.toFixed(1).replace('.',',')+'%';c[3].firstChild.style.width=p+'%';$('bang').appendChild(d)});
