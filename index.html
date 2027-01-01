@@ -7,9 +7,9 @@
 <title>Bỏ phiếu</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=11">
 <script src="config.js"></script>
-<script src="api.js"></script>
+<script src="api.js?v=11"></script>
 <style>
 #bangThu{background:#ffd34d;font-weight:600;padding:10px 14px;margin-bottom:12px}
 main{max-width:560px;margin:0 auto;padding:20px 12px 120px}
@@ -44,6 +44,11 @@ li input:disabled~*{opacity:.45}
 .day button{background:#fff;color:var(--chu);border-color:#fff}
 .dau-son{display:inline-block;margin:14px 0 18px;padding:8px 18px;border:4px solid var(--son);color:var(--son);font-size:24px;font-weight:800;transform:rotate(-5deg);border-radius:4px}
 #nutThoat{margin-top:24px}
+.bn{border:2px solid var(--muc);padding:14px 16px;margin:4px 0 18px}.bn dl{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin:0}.bn dt{color:var(--phu)}.bn dd{margin:0;font-weight:600}
+.bn .so{font-size:28px;font-weight:800;letter-spacing:.06em;color:var(--muc);line-height:1.3;user-select:all;white-space:nowrap;grid-column:1/-1;margin-bottom:6px}.bn dt:first-child:has(+.so){grid-column:1/-1}.bn p{margin-top:10px;font-size:15px}.bn button{margin-top:10px}
+#kKq h2{font-size:19px;margin:20px 0 4px}#timBn{margin:10px 0;text-transform:uppercase}
+.cuon{max-height:60vh;overflow:auto;border:1px solid var(--ke)}table{border-collapse:collapse;width:100%;font-size:15px}th{position:sticky;top:0;background:var(--muc-nhat);text-align:left}th,td{padding:8px 10px;border-bottom:1px solid var(--ke);vertical-align:top}td:nth-child(-n+2){white-space:nowrap;font-variant-numeric:tabular-nums}th,td{padding-left:7px;padding-right:7px}tr.toi td{background:#fff3c9;font-weight:600}
+#tra{margin-top:20px;border-top:1px solid var(--ke);padding-top:14px}#tra summary{font-weight:600;color:var(--muc);cursor:pointer;padding:8px 0}#tra form{margin-top:8px}#bnTra{text-transform:uppercase;letter-spacing:.08em}
 .dem{font-size:30px;font-weight:800;font-variant-numeric:tabular-nums;color:var(--muc)}
 dialog{border:0;padding:24px;max-width:460px;width:calc(100% - 24px);color:var(--chu)}
 dialog::backdrop{background:rgba(23,32,63,.6)}
@@ -62,7 +67,8 @@ dialog ol{padding-left:1.4em;font-weight:600}
     <section id="quyDinh"><h2>Quy định bỏ phiếu</h2><ul>
       <li>Mỗi người bầu một lần, gửi rồi không sửa được.</li>
       <li id="qdKin">Người bỏ phiếu khác không thấy anh chị chọn ai, ban tổ chức xem được.</li>
-      <li>Kết quả hiện trên trang sau khi hết giờ.</li>
+      <li>Gửi phiếu xong, anh chị nhận một mã biên nhận. Hãy chụp lại và giữ kín, không cho người khác biết, dùng mã này để tra cứu phiếu của mình sau khi có kết quả.</li>
+      <li>Kết quả hiện trên trang sau khi hết giờ. <span id="qdBang">Bảng chung hiện mã biên nhận, người được chọn và thời gian gửi phiếu, không hiện tên hay ID người bầu.</span></li>
       <li>Anh chị giữ kín mã và giữ phiếu đến khi có thông báo kết quả cuối cùng, vì nếu hòa phiếu sẽ bầu lần 2 bằng chính mã này.</li>
       <li>Mất phiếu thì báo người phụ trách để được cấp mã mới.</li>
     </ul></section>
@@ -74,6 +80,9 @@ dialog ol{padding-left:1.4em;font-weight:600}
       <button class="chinh" id="nutVao">Vào bỏ phiếu</button>
       <p class="loi" id="loiVao" role="alert"></p>
     </form>
+    <details id="tra"><summary>Tra cứu bằng mã biên nhận</summary>
+      <form id="fTra"><label>Mã biên nhận<input id="bnTra" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="12" placeholder="047-WB96K" required></label>
+        <button>Tra cứu</button><div id="kqTra" role="status"></div></form></details>
 
     <section id="kBau" hidden>
       <p class="ten"></p><p id="huongDan"></p>
@@ -82,11 +91,13 @@ dialog ol{padding-left:1.4em;font-weight:600}
 
     <section id="kCho" hidden>
       <p class="ten"></p><p class="dau-son" id="son">Đã bỏ phiếu</p>
-      <p id="loiCho"></p><p class="dem" id="dem"></p>
+      <div id="bienNhan" hidden></div><p id="loiCho"></p><p class="dem" id="dem"></p>
     </section>
 
     <section id="kKq" hidden>
-      <p class="ten"></p><p id="tomTat" class="phu" style="margin-bottom:14px"></p><div id="bang"></div>
+      <p class="ten"></p><div id="phieuToi" hidden></div><h2>Kết quả</h2><p id="tomTat" class="phu" style="margin-bottom:14px"></p><div id="bang"></div>
+      <div id="chung" hidden><h2>Bảng kết quả chung</h2><p class="phu">Tìm mã biên nhận của bạn để kiểm tra phiếu đã được tính đúng.</p>
+        <input type="search" id="timBn" placeholder="Tìm mã biên nhận" aria-label="Tìm mã biên nhận" autocomplete="off"><div class="cuon"><table><thead><tr><th>STT</th><th>Mã biên nhận</th><th>Đã bầu cho</th><th id="cotGio">Gửi lúc</th></tr></thead><tbody id="dsBn"></tbody></table></div></div>
     </section>
     <button id="nutThoat" hidden>Thoát</button>
   </div>
@@ -102,11 +113,12 @@ var $=function(i){return document.getElementById(i)}, P=null, lech=0, hen=null;
 /* luôn là giờ Việt Nam, kiểu 24 giờ */
 function gio(ms){var s=new Date(ms+7*36e5).toISOString();return s.slice(11,16)+' ngày '+s.slice(8,10)+'/'+s.slice(5,7)+'/'+s.slice(0,4)}
 function bay(){return Date.now()+lech}
-function hien(k){['fVao','kBau','kCho','kKq'].forEach(function(x){$(x).hidden=x!==k});$('day').hidden=k!=='kBau';$('nutThoat').hidden=k==='fVao';$('quyDinh').hidden=k==='kKq';/* bầu xong thì dấu xác nhận lên trước, quy định xuống dưới */$(k==='kCho'?'nutThoat':'fVao').before($('quyDinh'));if(P&&P.kieu==='kin')$('qdKin').textContent='Phiếu kín: hệ thống không lưu tên anh chị cùng với lựa chọn.';
+function hien(k){['fVao','kBau','kCho','kKq'].forEach(function(x){$(x).hidden=x!==k});$('day').hidden=k!=='kBau';$('nutThoat').hidden=k==='fVao';$('tra').hidden=k!=='fVao';$('quyDinh').hidden=k==='kKq';/* bầu xong thì dấu xác nhận lên trước, quy định xuống dưới */$(k==='kCho'?'nutThoat':'fVao').before($('quyDinh'));if(P&&P.kieu==='kin')$('qdKin').textContent='Phiếu kín: hệ thống không lưu tên anh chị cùng với lựa chọn.';
   [].forEach.call(document.querySelectorAll('.ten'),function(e){e.textContent=P?'Xin chào '+P.ten+' ('+P.id+')':''});window.scrollTo(0,0)}
 function dau(t){lech=t.bayGio-Date.now();$('tieuDe').textContent=t.tieuDe;$('moTa').textContent=t.moTa;
   $('lich').hidden=!t.batDau||!t.ketThuc;$('gBd').textContent=t.batDau?gio(t.batDau):'';$('gKt').textContent=t.ketThuc?gio(t.ketThuc):'';
   $('tt').textContent={chua:'Chưa có giờ bỏ phiếu. Bạn quay lại sau nhé.',cho:'Chưa tới giờ bỏ phiếu.',mo:'Đang nhận phiếu.',dong:'Đã hết giờ bỏ phiếu.'}[t.trangThai];
+  if(t.gioChung){var co=t.kieu!=='kin'&&t.gioChung!=='an';$('qdBang').textContent='Bảng chung hiện mã biên nhận'+(co?', ':' và ')+'người được chọn'+(co?' và '+(t.gioChung==='ngay'?'ngày':'thời gian')+' gửi phiếu':'')+', không hiện tên hay ID người bầu.'}
   $('nutVao').textContent=t.trangThai==='dong'?'Xem kết quả':'Vào bỏ phiếu'}
 goi('thongTin').then(dau).catch(function(e){$('tt').textContent='';$('loiVao').textContent=e});
 $('bangThu').hidden=!THU;(function(i){if(i){$('id').value=i;$('ma').focus()}})(new URLSearchParams(location.search).get('id'));
@@ -117,7 +129,7 @@ function luu(v){try{v?sessionStorage.setItem(KHOA,JSON.stringify(v)):sessionStor
 function daLuu(){try{return JSON.parse(sessionStorage.getItem(KHOA)||'null')}catch(e){return null}}
 $('fVao').onsubmit=function(e){e.preventDefault();P=null;vao()};
 function vao(){if(dangVao)return Promise.resolve();dangVao=true;clearTimeout(thuLai);$('nutVao').disabled=true;$('loiVao').textContent='';var tuDong=!!(P||daLuu()),l=luot;
-  return goi('dangNhap',$('id').value,$('ma').value).then(function(r){if(l!==luot)return;P=r;luu({id:$('id').value,ma:$('ma').value});ve()}).catch(function(e){if(l!==luot)return;
+  return goi('dangNhap',$('id').value,$('ma').value).then(function(r){if(l!==luot)return;P=r;var cu=daLuu()||{};luu({id:$('id').value,ma:$('ma').value,phieu:r.daBau?cu.phieu:null,ky:cu.ky});ve()}).catch(function(e){if(l!==luot)return;
     /* đang chờ kết quả mà lỗi mạng thì giữ nguyên màn hình và tự thử lại, chỉ thoát ra khi mã không còn đúng */
     if(tuDong&&!/không đúng|bị khóa|Nhập ID|chưa mở/.test(e)){clearInterval(hen);$('dem').textContent='';$('son').hidden=!(P&&P.daBau);$('loiCho').textContent='Chưa kết nối được. Trang sẽ tự thử lại, bạn cứ để mở.';hien('kCho');thuLai=setTimeout(vao,8000+Math.random()*7000);return}
     luu(null);P=null;clearInterval(hen);hien('fVao');$('loiVao').textContent=e}).then(function(){$('nutVao').disabled=false;dangVao=false})}
@@ -130,10 +142,22 @@ document.addEventListener('visibilitychange',hoiGio);setInterval(hoiGio,150000+M
 function ve(){dau(P);
   if(P.trangThai==='dong'||P.xemNgay)return veKq();
   if(P.trangThai==='mo'&&!P.daBau){if(P.ungCu.length)return veBau();$('son').hidden=true;$('loiCho').textContent='Chưa có danh sách ứng viên. Báo người phụ trách giúp bạn.';return hien('kCho')}
-  $('son').hidden=!P.daBau;
+  $('son').hidden=!P.daBau;veBn();
   if(P.trangThai==='chua'){$('loiCho').textContent='Cuộc bỏ phiếu chưa được mở. Bạn quay lại sau nhé.';return hien('kCho')}
   $('loiCho').textContent=P.daBau?'Cứ để trang này mở, kết quả tự hiện lúc '+gio(P.ketThuc)+'. Còn:':'Chưa tới giờ. Còn:';
   demNguoc(P.daBau?P.ketThuc:P.batDau);hien('kCho')}
+/* Mã biên nhận của chính mình. Phiếu kín: máy chủ không biết mã này của ai, nên chỉ nhớ trong tab đang mở. */
+function veBn(){var h=$('bienNhan'),p=P.phieu,l=daLuu();h.hidden=!P.daBau;h.innerHTML='';if(!P.daBau)return;
+  if(!p&&l&&l.phieu&&l.ky===P.ketThuc)p=l.phieu;
+  if(!p){h.className='';h.innerHTML='<p>Kỳ này là phiếu kín nên hệ thống không lưu mã biên nhận cùng tên bạn. Dùng mã bạn đã chụp lại để tra cứu.</p>';return}
+  h.className='bn';h.innerHTML='<dl><dt>Mã biên nhận</dt><dd class="so"></dd><dt>ID</dt><dd></dd><dt>Gửi lúc</dt><dd></dd></dl><button type="button">Chép mã biên nhận</button><p><b>Chụp màn hình này để giữ lại.</b> Khi có kết quả, dùng mã biên nhận để tra cứu phiếu của bạn. Đừng đưa mã cho người khác, vì ai có mã này sẽ xem được bạn bầu cho ai.</p>';
+  var d=h.querySelectorAll('dd');d[0].textContent=p.bn;d[1].textContent=P.id+', '+P.ten;d[2].textContent=p.luc;
+  h.querySelector('button').onclick=function(){var b=this;function xong(){b.textContent='Đã chép'}if(navigator.clipboard)navigator.clipboard.writeText(p.bn).then(xong,function(){b.textContent='Không chép được, hãy chụp màn hình'});else b.textContent='Không chép được, hãy chụp màn hình'}}
+$('fTra').onsubmit=function(e){e.preventDefault();var k=$('kqTra'),b=this.querySelector('button');b.disabled=true;k.className='';k.textContent='Đang tìm...';
+  goi('traCuu',$('bnTra').value).then(function(r){
+    if(r.cho){k.textContent='Phiếu này đã được ghi nhận trong "'+r.tieuDe+'". Nội dung hiện sau '+gio(r.ketThuc)+'.';return}
+    k.className='bn';k.innerHTML='<dl><dt>Cuộc bỏ phiếu</dt><dd></dd><dt>Mã biên nhận</dt><dd></dd><dt>Đã bầu cho</dt><dd></dd><dt>Gửi lúc</dt><dd></dd></dl>';var d=k.querySelectorAll('dd');d[0].textContent=r.tieuDe;d[1].textContent=r.bn;d[2].textContent=r.chon;d[3].textContent=r.luc||'Phiếu kín, không lưu giờ gửi'})
+  .catch(function(e){k.className='loi';k.textContent=e}).then(function(){b.disabled=false})};
 function demNguoc(den){clearInterval(hen);function chay(){var s=Math.max(0,Math.ceil((den-bay())/1000)),h=Math.floor(s/3600);
   $('dem').textContent=(h>=24?Math.floor(h/24)+' ngày ':'')+[h%24,Math.floor(s/60)%60,s%60].map(function(x){return('0'+x).slice(-2)}).join(':');
   if(!s){clearInterval(hen);$('loiCho').textContent='Đang tải, có thể mất vài giây...';setTimeout(vao,500+Math.random()*15000)}}chay();hen=setInterval(chay,1000)}
@@ -152,12 +176,16 @@ $('nutXem').onclick=function(){var c=chon();$('soChon').textContent=c.length;$('
 $('nutSua').onclick=function(){$('hop').close()};
 $('hop').oncancel=function(e){if($('nutGui').disabled)e.preventDefault()};
 $('nutGui').onclick=function(){$('nutGui').disabled=$('nutSua').disabled=true;$('nutGui').textContent='Đang gửi...';$('loiGui').textContent='';
-  guiPhieuChac(THU,$('id').value,$('ma').value,chon()).then(function(r){P.daBau=true;P.bayGio=r.bayGio;P.ketThuc=r.ketThuc;$('hop').close();$('ds').innerHTML='';ve();if(THU)return vao()})
+  guiPhieuChac(THU,$('id').value,$('ma').value,chon()).then(function(r){P.daBau=true;P.bayGio=r.bayGio;P.ketThuc=r.ketThuc;P.phieu=r.phieu;if(r.phieu)luu({id:$('id').value,ma:$('ma').value,phieu:r.phieu,ky:r.ketThuc});$('hop').close();$('ds').innerHTML='';ve();if(THU||!r.phieu)return vao()})
   .catch(function(e){if(/đã bỏ phiếu rồi|hết giờ/.test(e.chu)){$('hop').close();return vao()}$('loiGui').textContent=e.chu||String(e)}).then(function(){$('nutGui').disabled=$('nutSua').disabled=false;$('nutGui').textContent='Gửi phiếu'})};
 function veKq(){var k=P.ketQua;$('tomTat').textContent=(P.xemNgay?'Phiên thử nên kết quả hiện ngay. Khi bầu thật, kết quả chỉ hiện sau giờ kết thúc. ':'')+'Kết quả từ '+k.tongPhieu+' phiếu. Tỷ lệ tính trên tổng số phiếu.';$('bang').innerHTML='';
   k.ds.forEach(function(u){var p=k.tongPhieu?u.phieu/k.tongPhieu*100:0,d=document.createElement('div');d.className='hang';
     d.innerHTML='<b></b><span></span><b></b><div class="thanh"><i></i></div>';var c=d.children;c[0].textContent=u.hang;c[1].textContent=u.ten;
-    c[2].textContent=u.phieu+' phiếu, '+p.toFixed(1).replace('.',',')+'%';c[3].firstChild.style.width=p+'%';$('bang').appendChild(d)});hien('kKq')}
+    c[2].textContent=u.phieu+' phiếu, '+p.toFixed(1).replace('.',',')+'%';c[3].firstChild.style.width=p+'%';$('bang').appendChild(d)});
+  var t=$('phieuToi'),p=P.phieu;t.hidden=!p;if(p){t.className='bn';t.innerHTML='<dl><dt>Phiếu của bạn</dt><dd class="so"></dd><dt>Đã bầu cho</dt><dd></dd><dt>Gửi lúc</dt><dd></dd></dl>';var d=t.querySelectorAll('dd');d[0].textContent=p.bn;d[1].textContent=p.chon;d[2].textContent=p.luc}
+  $('chung').hidden=!(P.bang&&P.bang.length);veBang();hien('kKq')}
+function veBang(){var b=$('dsBn'),q=$('timBn').value.toUpperCase().replace(/[^A-Z0-9]/g,'');b.innerHTML='';var ds=P&&P.bang||[],co=ds.some(function(r){return r[2]});$('cotGio').hidden=!co;ds.forEach(function(r,i){if(q&&r[0].replace('-','').indexOf(q)<0)return;var tr=b.insertRow();[i+1,r[0],r[1]].concat(co?[r[2]]:[]).forEach(function(x){tr.insertCell().textContent=x});if(P.phieu&&P.phieu.bn===r[0])tr.className='toi'})}
+$('timBn').oninput=veBang;
 </script>
 </body>
 </html>
